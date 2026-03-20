@@ -1,0 +1,1 @@
+{"id":"12-living-text","title":"Living Text","category":"text","difficulty":1,"tech":["vanilla"],"description":"SVG text is selectable, searchable, translatable — unlike rasterized text in images.","svgElements":["text","tspan"],"svgAttributes":["font-size","font-family","fill","x","y","dx","dy"]}

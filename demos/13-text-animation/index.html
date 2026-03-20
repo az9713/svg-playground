@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text Animation — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ── */
+    .demo-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      gap: 1.25rem;
+    }
+
+    .exhibits-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    /* Each animation exhibit card */
+    .exhibit {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Wide card spanning both columns */
+    .exhibit.wide {
+      grid-column: 1 / -1;
+    }
+
+    .exhibit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exhibit-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .exhibit-tag {
+      font-size: 0.66rem;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .exhibit-canvas {
+      background: #0d0d1a;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 150px;
+      position: relative;
+    }
+
+    .exhibit-canvas svg {
+      display: block;
+      width: 100%;
+    }
+
+    .exhibit-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 1rem;
+      border-top: 1px solid var(--border);
+      gap: 0.5rem;
+    }
+
+    .exhibit-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .replay-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.28rem 0.8rem;
+      color: var(--text);
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .replay-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ────────────────────────────────────────────────
+       1. STROKE DRAWING — dashoffset animation
+    ──────────────────────────────────────────────── */
+    #stroke-svg text {
+      fill: none;
+      stroke: #00d4ff;
+      stroke-width: 1.5;
+      font-size: 56px;
+      font-family: Georgia, serif;
+      font-weight: bold;
+    }
+
+    .stroke-text-animated {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+    }
+
+    /* Running animation class — added by JS */
+    .stroke-anim-run .stroke-text-animated {
+      animation: draw-stroke 2.4s ease forwards;
+    }
+
+    @keyframes draw-stroke {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* ────────────────────────────────────────────────
+       2. LETTER REVEAL — staggered tspan opacity
+    ──────────────────────────────────────────────── */
+    .letter-reveal-run .reveal-letter {
+      animation: letter-fade 0.35s ease forwards;
+    }
+
+    /* Each tspan starts invisible; animation-delay is set inline by JS */
+    .reveal-letter {
+      opacity: 0;
+    }
+
+    @keyframes letter-fade {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ────────────────────────────────────────────────
+       3. TYPING EFFECT — clip-path / width reveal
+    ──────────────────────────────────────────────── */
+    .typing-cursor {
+      animation: blink 0.75s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    #typing-clip-rect {
+      /* width goes from 0 to full via JS-driven SMIL */
+    }
+
+    /* ────────────────────────────────────────────────
+       4. TEXT ON PATH — flowing path
+    ──────────────────────────────────────────────── */
+    /* SMIL animate handles startOffset movement */
+
+    /* ────────────────────────────────────────────────
+       5. KARAOKE HIGHLIGHT
+    ──────────────────────────────────────────────── */
+    #karaoke-svg text {
+      font-size: 32px;
+      font-family: sans-serif;
+      font-weight: bold;
+    }
+
+    .karaoke-run #karaoke-highlight-rect {
+      animation: karaoke-sweep 3.2s linear forwards;
+    }
+
+    @keyframes karaoke-sweep {
+      from { width: 0; }
+      to   { width: 720px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container" style="display: flex; flex-direction: column; min-height: 100vh;">
+
+    <div class="demo-header">
+      <h1>Text Animation</h1>
+      <p>Stroke drawing, letter reveals, typing, path flow, karaoke — CSS &amp; SMIL only.</p>
+    </div>
+
+    <div class="exhibits-grid">
+
+      <!-- ═══ 1. STROKE DRAWING ═══ -->
+      <div class="exhibit" id="exhibit-stroke">
+        <div class="exhibit-header">
+          <span class="exhibit-title">1. Stroke Drawing</span>
+          <span class="exhibit-tag">stroke-dashoffset</span>
+        </div>
+        <div class="exhibit-canvas" style="min-height: 160px;">
+          <svg id="stroke-svg" viewBox="0 0 440 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- Text outline draws itself -->
+            <text
+              class="stroke-text-animated"
+              x="220"
+              y="88"
+              text-anchor="middle"
+            >SVG</text>
+          </svg>
+        </div>
+        <div class="exhibit-footer">
+          <span class="exhibit-desc">
+            Text outline draws itself using <code style="font-size:0.7rem;color:var(--accent)">stroke-dasharray / dashoffset</code> CSS animation.
+          </span>
+          <button class="replay-btn" data-target="exhibit-stroke">Replay</button>
+        </div>
+      </div>
+
+      <!-- ═══ 2. LETTER REVEAL ═══ -->
+      <div class="exhibit" id="exhibit-reveal">
+        <div class="exhibit-header">
+          <span class="exhibit-title">2. Letter Reveal</span>
+          <span class="exhibit-tag">tspan + animation-delay</span>
+        </div>
+        <div class="exhibit-canvas" style="min-height: 160px;">
+          <svg id="reveal-svg" viewBox="0 0 440 120" xmlns="http://www.w3.org/2000/svg">
+            <text
+              id="reveal-text"
+              x="220"
+              y="75"
+              text-anchor="middle"
+              font-size="38"
+              font-family="sans-serif"
+              font-weight="700"
+              fill="#00d4ff"
+            >
+              <!-- tspan letters injected by JS -->
+            </text>
+          </svg>
+        </div>
+        <div class="exhibit-footer">
+          <span class="exhibit-desc">
+            Each letter is a <code style="font-size:0.7rem;color:var(--accent)">&lt;tspan&gt;</code> with staggered <code style="font-size:0.7rem;color:var(--accent)">animation-delay</code>.
+          </span>
+          <button class="replay-btn" data-target="exhibit-reveal">Replay</button>
+        </div>
+      </div>
+
+      <!-- ═══ 3. TYPING EFFECT ═══ -->
+      <div class="exhibit" id="exhibit-typing">
+        <div class="exhibit-header">
+          <span class="exhibit-title">3. Typing Effect</span>
+          <span class="exhibit-tag">clipPath + JS</span>
+        </div>
+        <div class="exhibit-canvas" style="min-height: 160px;">
+          <svg id="typing-svg" viewBox="0 0 440 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="typing-clip">
+                <!-- Width grows as characters are revealed -->
+                <rect id="typing-clip-rect" x="0" y="0" width="0" height="120"/>
+              </clipPath>
+            </defs>
+            <!-- Faint ghost text (shows final state) -->
+            <text
+              x="30"
+              y="75"
+              font-size="26"
+              font-family="'Courier New', monospace"
+              fill="#222244"
+            >console.log("Hello, SVG!");</text>
+            <!-- Clipped live text -->
+            <text
+              id="typing-text"
+              x="30"
+              y="75"
+              font-size="26"
+              font-family="'Courier New', monospace"
+              fill="#7ee787"
+              clip-path="url(#typing-clip)"
+            >console.log("Hello, SVG!");</text>
+            <!-- Blinking cursor -->
+            <rect
+              id="typing-cursor"
+              class="typing-cursor"
+              x="30"
+              y="52"
+              width="14"
+              height="28"
+              fill="#7ee787"
+              opacity="0.8"
+            />
+          </svg>
+        </div>
+        <div class="exhibit-footer">
+          <span class="exhibit-desc">
+            A growing <code style="font-size:0.7rem;color:var(--accent)">clipPath</code> rect reveals text; blinking cursor is CSS.
+          </span>
+          <button class="replay-btn" data-target="exhibit-typing">Replay</button>
+        </div>
+      </div>
+
+      <!-- ═══ 4. TEXT ON PATH FLOW ═══ -->
+      <div class="exhibit" id="exhibit-path">
+        <div class="exhibit-header">
+          <span class="exhibit-title">4. Text on Path</span>
+          <span class="exhibit-tag">textPath + SMIL animate</span>
+        </div>
+        <div class="exhibit-canvas" style="min-height: 160px;">
+          <svg
+            class="demo-svg"
+            id="path-svg"
+            viewBox="0 0 440 160"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <path
+                id="wave-path"
+                d="M -20,80 C 60,20 120,140 220,80 C 320,20 380,140 460,80"
+              />
+            </defs>
+
+            <!-- Decorative guide -->
+            <use
+              href="#wave-path"
+              fill="none"
+              stroke="#1a1a3a"
+              stroke-width="1.5"
+              stroke-dasharray="5 4"
+            />
+
+            <text
+              font-size="18"
+              font-family="sans-serif"
+              font-weight="700"
+              fill="#00d4ff"
+            >
+              <textPath href="#wave-path" id="path-textpath" startOffset="0%">
+                SVG text flows along any path you define — beautiful!
+                <animate
+                  attributeName="startOffset"
+                  from="0%"
+                  to="40%"
+                  dur="5s"
+                  repeatCount="indefinite"
+                />
+              </textPath>
+            </text>
+          </svg>
+        </div>
+        <div class="exhibit-footer">
+          <span class="exhibit-desc">
+            SMIL <code style="font-size:0.7rem;color:var(--accent)">&lt;animate&gt;</code> moves <code style="font-size:0.7rem;color:var(--accent)">startOffset</code> continuously.
+          </span>
+          <button class="replay-btn" data-target="exhibit-path">Replay</button>
+        </div>
+      </div>
+
+      <!-- ═══ 5. KARAOKE HIGHLIGHT ═══ (wide) -->
+      <div class="exhibit wide" id="exhibit-karaoke">
+        <div class="exhibit-header">
+          <span class="exhibit-title">5. Karaoke Highlight Sweep</span>
+          <span class="exhibit-tag">clipPath + CSS animation</span>
+        </div>
+        <div class="exhibit-canvas" style="min-height: 140px;">
+          <svg id="karaoke-svg" viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="karaoke-clip">
+                <!-- Sweeping rectangle — width animated by CSS -->
+                <rect id="karaoke-highlight-rect" x="20" y="0" width="0" height="120"/>
+              </clipPath>
+            </defs>
+
+            <!-- Base text (unlit) -->
+            <text
+              x="380"
+              y="75"
+              text-anchor="middle"
+              fill="#333355"
+            >Every beat lights up the next word</text>
+
+            <!-- Highlighted (lit) text — clipped to swept region -->
+            <text
+              x="380"
+              y="75"
+              text-anchor="middle"
+              fill="#ffd700"
+              clip-path="url(#karaoke-clip)"
+            >Every beat lights up the next word</text>
+          </svg>
+        </div>
+        <div class="exhibit-footer">
+          <span class="exhibit-desc">
+            Two identical text layers: dim base + bright overlay. A sweeping <code style="font-size:0.7rem;color:var(--accent)">clipPath</code> rect
+            (animated with CSS <code style="font-size:0.7rem;color:var(--accent)">@keyframes</code>) reveals the highlight progressively.
+          </span>
+          <button class="replay-btn" data-target="exhibit-karaoke">Replay</button>
+        </div>
+      </div>
+
+    </div><!-- .exhibits-grid -->
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

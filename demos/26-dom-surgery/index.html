@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOM Surgery — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 780px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* ── Panel base ──────────────────────────────────────────────── */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── SVG stage ───────────────────────────────────────────────── */
+    .svg-stage {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      min-height: 300px;
+    }
+
+    #scene-svg {
+      width: 320px;
+      height: 280px;
+      overflow: visible;
+    }
+
+    /* ── Operation buttons ───────────────────────────────────────── */
+    .op-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .op-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.75rem;
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .op-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .op-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .op-btn-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .op-btn-api {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .op-btn:hover:not(:disabled) .op-btn-api {
+      color: inherit;
+    }
+
+    .undo-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      width: 100%;
+      transition: border-color 0.18s, color 0.18s;
+    }
+
+    .undo-btn:hover:not(:disabled) {
+      border-color: #f6c90e;
+      color: #f6c90e;
+    }
+
+    .undo-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* ── Code snippet display ────────────────────────────────────── */
+    .code-display {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      color: #c0c8e8;
+      white-space: pre;
+      line-height: 1.6;
+      min-height: 80px;
+      overflow-x: auto;
+      transition: border-color 0.3s;
+    }
+
+    .code-display.flash {
+      border-color: var(--accent);
+    }
+
+    .kw  { color: #c792ea; }
+    .fn  { color: #82aaff; }
+    .str { color: #c3e88d; }
+    .cm  { color: #546e7a; }
+    .num { color: #f78c6c; }
+
+    /* ── Console log ─────────────────────────────────────────────── */
+    .console-log {
+      background: #0a0a14;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6rem 0.8rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.7rem;
+      line-height: 1.6;
+      height: 160px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .log-entry {
+      display: flex;
+      gap: 0.5rem;
+      align-items: baseline;
+    }
+
+    .log-time {
+      color: #546e7a;
+      flex-shrink: 0;
+      font-size: 0.65rem;
+    }
+
+    .log-ok   { color: #c3e88d; }
+    .log-info { color: #82aaff; }
+    .log-warn { color: #f6c90e; }
+
+    /* ── Reset ───────────────────────────────────────────────────── */
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s;
+    }
+
+    .reset-btn:hover {
+      border-color: #ff4477;
+      color: #ff4477;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>DOM Surgery</h1>
+      <p>SVG lives in the DOM — JavaScript can add, remove, and modify its elements exactly like HTML. Every operation executes live and shows its code.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- Left: SVG stage + code display -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+        <div class="panel">
+          <div class="panel-title">Live SVG Scene</div>
+          <div class="svg-stage">
+            <svg id="scene-svg" viewBox="0 0 320 280" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+              <!-- Face group -->
+              <g id="face-group">
+                <!-- Head -->
+                <circle id="head" cx="160" cy="150" r="90" fill="#f6c90e" stroke="#e0b800" stroke-width="3"/>
+                <!-- Left eye -->
+                <circle id="eye-left" cx="130" cy="125" r="14" fill="#1a1a2e"/>
+                <circle cx="134" cy="121" r="4" fill="white"/>
+                <!-- Right eye -->
+                <circle id="eye-right" cx="190" cy="125" r="14" fill="#1a1a2e"/>
+                <circle cx="194" cy="121" r="4" fill="white"/>
+                <!-- Mouth -->
+                <path id="mouth" d="M120,170 Q160,210 200,170" stroke="#1a1a2e" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <!-- Nose -->
+                <ellipse cx="160" cy="152" rx="8" ry="5" fill="#e0a800" opacity="0.7"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Executing Code</div>
+          <div class="code-display" id="code-display"><span class="cm">// Click an operation to execute it live</span></div>
+        </div>
+
+      </div>
+
+      <!-- Right: controls + log -->
+      <div class="right-col">
+
+        <div class="panel">
+          <div class="panel-title">DOM Operations</div>
+          <div class="op-grid">
+            <button class="op-btn" id="btn-add-hat">
+              <span class="op-btn-label">Add Hat</span>
+              <span class="op-btn-api">appendChild()</span>
+            </button>
+            <button class="op-btn" id="btn-eye-color">
+              <span class="op-btn-label">Change Eyes</span>
+              <span class="op-btn-api">setAttribute()</span>
+            </button>
+            <button class="op-btn" id="btn-remove-mouth">
+              <span class="op-btn-label">Remove Mouth</span>
+              <span class="op-btn-api">removeChild()</span>
+            </button>
+            <button class="op-btn" id="btn-clone-face">
+              <span class="op-btn-label">Clone Face</span>
+              <span class="op-btn-api">cloneNode()</span>
+            </button>
+            <button class="op-btn" id="btn-add-text">
+              <span class="op-btn-label">Add Label</span>
+              <span class="op-btn-api">createElementNS()</span>
+            </button>
+            <button class="op-btn" id="btn-wobble">
+              <span class="op-btn-label">Wobble Head</span>
+              <span class="op-btn-api">setAttribute(transform)</span>
+            </button>
+          </div>
+          <button class="undo-btn" id="btn-undo" disabled>Undo last operation</button>
+        </div>
+
+        <div class="panel" style="flex:1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="panel-title">Console</div>
+            <button class="reset-btn" id="btn-reset">Reset Scene</button>
+          </div>
+          <div class="console-log" id="console-log">
+            <div class="log-entry"><span class="log-time">00:00</span><span class="log-info">Scene initialized. Ready for DOM operations.</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

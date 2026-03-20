@@ -1,0 +1,1 @@
+{"id":"32-mask-workshop","title":"Mask Workshop","category":"composability","difficulty":2,"tech":["vanilla"],"description":"Soft-edge masking with luminance gradients — control visibility with grayscale values.","svgElements":["mask","rect","circle","linearGradient","radialGradient"],"svgAttributes":["mask","maskUnits","maskContentUnits"]}

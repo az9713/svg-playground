@@ -1,0 +1,1 @@
+{"id":"44-mesh-gradient","title":"Mesh Gradient Art","category":"realism","difficulty":3,"tech":["vanilla"],"description":"SVG mesh gradients for smooth, organic color fields — the newest SVG feature for photorealism.","svgElements":["mesh","meshrow","meshpatch","stop","path"],"svgAttributes":["x","y","stop-color"]}

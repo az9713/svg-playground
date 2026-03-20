@@ -1,0 +1,1 @@
+{"id":"20-blend-modes","title":"Blend Mode Gallery","category":"filters","difficulty":1,"tech":["vanilla"],"description":"All mix-blend-modes on layered SVG elements — see how colors combine.","svgElements":["circle","rect","g"],"svgAttributes":["style","mix-blend-mode","opacity"]}

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blend Mode Gallery — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ── Controls bar ────────────────────────────────────────────── */
+    .controls-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ctrl-group label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .ctrl-group input[type="color"] {
+      width: 36px;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+      padding: 1px;
+    }
+
+    .ctrl-group input[type="range"] {
+      width: 100px;
+      accent-color: var(--accent);
+    }
+
+    .ctrl-group .val-display {
+      font-size: 0.8rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      min-width: 32px;
+    }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    /* ── Grid ────────────────────────────────────────────────────── */
+    .blend-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .blend-cell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.18s, box-shadow 0.18s;
+      cursor: default;
+    }
+
+    .blend-cell:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(0, 212, 255, 0.2);
+    }
+
+    .blend-cell.active-custom {
+      border-color: #f6c90e;
+      box-shadow: 0 0 12px rgba(246, 201, 14, 0.3);
+    }
+
+    .blend-cell svg {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+    }
+
+    .blend-label {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 0.3rem 0.25rem 0.4rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Custom panel ────────────────────────────────────────────── */
+    .custom-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .custom-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .custom-workspace {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .custom-workspace { grid-template-columns: 1fr; }
+    }
+
+    .custom-svg-wrap {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      user-select: none;
+    }
+
+    #custom-svg {
+      width: 280px;
+      height: 280px;
+      cursor: crosshair;
+    }
+
+    #custom-svg .drag-shape {
+      cursor: grab;
+    }
+
+    #custom-svg .drag-shape:active {
+      cursor: grabbing;
+    }
+
+    .custom-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .custom-ctrl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .custom-ctrl-row label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .custom-ctrl-row select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.6rem;
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .custom-ctrl-row select:hover {
+      border-color: var(--accent);
+    }
+
+    .custom-ctrl-row input[type="color"] {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .shape-btn-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .shape-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.18s, color 0.18s;
+    }
+
+    .shape-btn:hover, .shape-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .code-snippet {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.6rem 0.8rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      color: #c0c8e8;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Blend Mode Gallery</h1>
+      <p>Every CSS <code>mix-blend-mode</code> applied to overlapping circles — pick your colors and see how they combine.</p>
+    </header>
+
+    <!-- Controls -->
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <label>Color A</label>
+        <input type="color" id="color-a" value="#ff3355">
+      </div>
+      <div class="ctrl-group">
+        <label>Color B</label>
+        <input type="color" id="color-b" value="#33aaff">
+      </div>
+      <div class="ctrl-group">
+        <label>Color C</label>
+        <input type="color" id="color-c" value="#44ff88">
+      </div>
+      <div class="ctrl-sep"></div>
+      <div class="ctrl-group">
+        <label>Opacity</label>
+        <input type="range" id="opacity-slider" min="10" max="100" value="80" step="1">
+        <span class="val-display" id="opacity-val">0.8</span>
+      </div>
+    </div>
+
+    <!-- Blend mode grid -->
+    <div class="demo-area" style="padding: 1rem;">
+      <div class="section-title" style="margin-bottom:0.75rem;">All 16 Blend Modes</div>
+      <div class="blend-grid" id="blend-grid"></div>
+    </div>
+
+    <!-- Custom interactive panel -->
+    <div class="custom-panel">
+      <h2>Custom Mode — Drag Shapes</h2>
+      <div class="custom-workspace">
+        <div class="custom-svg-wrap">
+          <svg id="custom-svg" viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+            <rect width="280" height="280" fill="#0d0d1a"/>
+            <!-- background shape -->
+            <circle id="cust-bg" cx="110" cy="140" r="80" fill="#ff3355"/>
+            <!-- blend shape -->
+            <circle id="cust-fg" cx="170" cy="140" r="80" fill="#33aaff" style="mix-blend-mode: screen"/>
+          </svg>
+        </div>
+        <div class="custom-controls">
+          <div class="custom-ctrl-row">
+            <label>Blend mode</label>
+            <select id="custom-blend-sel"></select>
+          </div>
+          <div class="custom-ctrl-row">
+            <label>Background shape</label>
+            <div class="shape-btn-row">
+              <button class="shape-btn active" data-shape="bg" data-type="circle">Circle</button>
+              <button class="shape-btn" data-shape="bg" data-type="rect">Rect</button>
+              <button class="shape-btn" data-shape="bg" data-type="star">Star</button>
+            </div>
+          </div>
+          <div class="custom-ctrl-row">
+            <label>Background color</label>
+            <input type="color" id="cust-bg-color" value="#ff3355">
+          </div>
+          <div class="custom-ctrl-row">
+            <label>Foreground shape</label>
+            <div class="shape-btn-row">
+              <button class="shape-btn active" data-shape="fg" data-type="circle">Circle</button>
+              <button class="shape-btn" data-shape="fg" data-type="rect">Rect</button>
+              <button class="shape-btn" data-shape="fg" data-type="star">Star</button>
+            </div>
+          </div>
+          <div class="custom-ctrl-row">
+            <label>Foreground color</label>
+            <input type="color" id="cust-fg-color" value="#33aaff">
+          </div>
+          <div class="custom-ctrl-row">
+            <label>Generated SVG</label>
+            <div class="code-snippet" id="custom-code"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

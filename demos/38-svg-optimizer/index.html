@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVG Optimizer — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Options bar ─────────────────────────────────────────── */
+    .options-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      align-items: center;
+    }
+
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .opt-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .opt-label:hover { color: var(--text); }
+
+    /* ── Editor row ──────────────────────────────────────────── */
+    .editor-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 700px) {
+      .editor-row { grid-template-columns: 1fr; }
+    }
+
+    .editor-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .pane-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    textarea {
+      width: 100%;
+      height: 260px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.76rem;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.18s;
+      box-sizing: border-box;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    textarea[readonly] {
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    /* ── Action row ──────────────────────────────────────────── */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: var(--bg);
+      border-color: var(--accent-hover);
+    }
+
+    .sample-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-left: 0.25rem;
+    }
+
+    /* ── Stats bar ───────────────────────────────────────────── */
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      align-items: center;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .stat-key {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-val.savings { color: #4ade80; }
+    .stat-val.none { color: var(--text-muted); }
+
+    /* ── Savings bar ─────────────────────────────────────────── */
+    .savings-track {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .savings-track-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .savings-bg {
+      height: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .savings-fill {
+      height: 100%;
+      border-radius: 7px;
+      background: linear-gradient(90deg, #4ade80, #22d3ee);
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    /* ── Preview row ─────────────────────────────────────────── */
+    .preview-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 700px) {
+      .preview-row { grid-template-columns: 1fr; }
+    }
+
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .preview-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 0.5rem;
+    }
+
+    .preview-box svg {
+      max-width: 100%;
+      max-height: 170px;
+      width: auto;
+      height: auto;
+    }
+
+    .preview-placeholder {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-style: italic;
+    }
+
+    /* ── Change list ─────────────────────────────────────────── */
+    .change-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .change-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .change-badge {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      background: #4ade8022;
+      color: #4ade80;
+      border: 1px solid #4ade8044;
+      margin-top: 0.05rem;
+    }
+
+    .change-badge.warn {
+      background: #facc1522;
+      color: #facc15;
+      border-color: #facc1544;
+    }
+
+    .no-changes {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ── Copy button feedback ────────────────────────────────── */
+    .copy-feedback {
+      font-size: 0.75rem;
+      color: #4ade80;
+      display: none;
+    }
+
+    .copy-feedback.visible { display: inline; }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>SVG Optimizer</h1>
+      <p>Paste SVG markup, apply optimizations, compare byte counts and preview both outputs</p>
+    </header>
+
+    <!-- Optimization options -->
+    <div class="demo-area">
+      <div class="options-bar">
+        <label class="opt-label">
+          <input type="checkbox" id="opt-xml-decl" checked>
+          Remove XML declaration &amp; comments
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="opt-metadata" checked>
+          Remove metadata / editor tags
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="opt-empty-attrs" checked>
+          Remove empty attributes
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="opt-colors" checked>
+          Shorten color values
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="opt-defaults" checked>
+          Remove default attribute values
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="opt-whitespace" checked>
+          Clean whitespace
+        </label>
+      </div>
+    </div>
+
+    <!-- Sample loader + optimize button -->
+    <div class="demo-area">
+      <div class="action-row">
+        <button class="btn btn-primary" id="btn-optimize">Optimize</button>
+        <button class="btn" id="btn-copy">Copy Output</button>
+        <span class="copy-feedback" id="copy-feedback">Copied!</span>
+        <span class="sample-label">Load sample:</span>
+        <button class="btn" data-sample="simple">Simple shapes</button>
+        <button class="btn" data-sample="icon">Icon (with bloat)</button>
+        <button class="btn" data-sample="illustration">Illustration</button>
+      </div>
+    </div>
+
+    <!-- Side-by-side editors -->
+    <div class="demo-area">
+      <div class="editor-row">
+        <div class="editor-pane">
+          <div class="pane-label">Input SVG</div>
+          <textarea id="input-svg" placeholder="Paste your SVG here…" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-pane">
+          <div class="pane-label">Optimized Output</div>
+          <textarea id="output-svg" readonly placeholder="Optimized SVG will appear here…" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="demo-area">
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-key">Input size</span>
+          <span class="stat-val" id="stat-before">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-key">Output size</span>
+          <span class="stat-val" id="stat-after">—</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-key">Saved</span>
+          <span class="stat-val" id="stat-saved">—</span>
+        </div>
+        <div class="savings-track">
+          <div class="savings-track-label">Compression ratio</div>
+          <div class="savings-bg">
+            <div class="savings-fill" id="savings-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Previews -->
+    <div class="demo-area">
+      <div class="preview-row">
+        <div class="preview-pane">
+          <div class="pane-label">Input preview</div>
+          <div class="preview-box" id="preview-input">
+            <span class="preview-placeholder">Paste SVG above to preview</span>
+          </div>
+        </div>
+        <div class="preview-pane">
+          <div class="pane-label">Output preview</div>
+          <div class="preview-box" id="preview-output">
+            <span class="preview-placeholder">Optimized SVG will preview here</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Change log -->
+    <div class="demo-area">
+      <div class="pane-label" style="margin-bottom:0.75rem">Applied transformations</div>
+      <ul class="change-list" id="change-list">
+        <li class="no-changes">Run optimizer to see what changed.</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

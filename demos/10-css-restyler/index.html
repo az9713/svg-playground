@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSS Restyler — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* ── Theme buttons ───────────────────────────────────────────────────── */
+    .theme-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .theme-btn {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 1.1rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .theme-btn.active {
+      border-color: var(--theme-accent, var(--accent));
+      color: var(--theme-accent, var(--accent));
+      background: color-mix(in srgb, var(--theme-accent, var(--accent)) 12%, var(--bg-surface));
+    }
+
+    /* ── SVG stage ───────────────────────────────────────────────────────── */
+    .svg-stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      line-height: 0;
+    }
+
+    .demo-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Two-column layout for illustration + panel ──────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      width: 100%;
+    }
+
+    @media (max-width: 680px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── CSS panel ───────────────────────────────────────────────────────── */
+    .css-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .copy-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.7;
+      transition: opacity 0.2s, color 0.2s;
+      cursor: pointer;
+    }
+
+    .copy-hint.copied {
+      color: #4cff9f;
+      opacity: 1;
+    }
+
+    .info-box {
+      flex: 1;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      color: var(--text);
+      line-height: 1.75;
+      user-select: none;
+      overflow-y: auto;
+      max-height: 420px;
+    }
+
+    .info-box:hover {
+      border-color: var(--theme-accent, var(--accent));
+    }
+
+    /* ── Syntax colours ──────────────────────────────────────────────────── */
+    .tok-selector { color: #ff79c6; }
+    .tok-brace    { color: var(--text-muted); }
+    .tok-prop     { color: var(--theme-accent, var(--accent)); }
+    .tok-colon    { color: var(--text-muted); }
+    .tok-val      { color: #f1fa8c; }
+    .tok-semi     { color: var(--text-muted); }
+    .tok-comment  { color: #6272a4; font-style: italic; }
+
+    /* ── Insight strip ───────────────────────────────────────────────────── */
+    .insight-strip {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .insight-strip strong {
+      color: var(--theme-accent, var(--accent));
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       SVG ILLUSTRATION THEMES
+       All theming works by adding a class to .scene-root.
+       The SVG markup itself never changes — only these CSS rules.
+    ═══════════════════════════════════════════════════════════════════════ */
+
+    /* ── Shared transitions ──────────────────────────────────────────────── */
+    .scene-root * {
+      transition:
+        fill 0.55s ease,
+        stroke 0.55s ease,
+        stop-color 0.55s ease,
+        opacity 0.55s ease,
+        filter 0.55s ease;
+    }
+
+    /* ── CSS custom properties — defaults (Day theme) ────────────────────── */
+    .scene-root {
+      --sky-top:      #87ceeb;
+      --sky-bottom:   #c9e8f5;
+      --ground:       #5a9e4a;
+      --ground-line:  #3d7a35;
+      --building-a:   #c8bfb0;
+      --building-b:   #b0a898;
+      --building-c:   #d4c9ba;
+      --building-d:   #bfb6a5;
+      --roof:         #8a7e70;
+      --window-fill:  #cce8ff;
+      --window-stroke:#a0c8e8;
+      --window-lit:   #ffe988;
+      --door:         #7a5c3a;
+      --road:         #888888;
+      --road-mark:    #ffffff;
+      --tree-trunk:   #7a5c3a;
+      --tree-top:     #3a8c3a;
+      --tree-top2:    #2e7030;
+      --moon:         transparent;
+      --moon-stroke:  transparent;
+      --cloud:        rgba(255,255,255,0.90);
+      --cloud-stroke: rgba(220,235,255,0.60);
+      --star:         transparent;
+      --smoke:        rgba(180,180,180,0.3);
+      --antenna:      #888888;
+    }
+
+    /* ── Night ────────────────────────────────────────────────────────────── */
+    .scene-root.theme-night {
+      --sky-top:      #0a0a1f;
+      --sky-bottom:   #12123a;
+      --ground:       #1a2e1a;
+      --ground-line:  #0d1a0d;
+      --building-a:   #1c2240;
+      --building-b:   #151b35;
+      --building-c:   #20263f;
+      --building-d:   #1a2038;
+      --roof:         #0d1020;
+      --window-fill:  #0a0a1f;
+      --window-stroke:#1e2a50;
+      --window-lit:   #ffe055;
+      --door:         #0d0d0d;
+      --road:         #111111;
+      --road-mark:    #333355;
+      --tree-trunk:   #2a1a0a;
+      --tree-top:     #0d2a0d;
+      --tree-top2:    #081508;
+      --moon:         #fffde0;
+      --moon-stroke:  #e8e090;
+      --cloud:        rgba(20,25,60,0.7);
+      --cloud-stroke: rgba(30,40,80,0.5);
+      --star:         #fffde0;
+      --smoke:        rgba(30,30,50,0.3);
+      --antenna:      #334466;
+    }
+
+    /* ── Sunset ───────────────────────────────────────────────────────────── */
+    .scene-root.theme-sunset {
+      --sky-top:      #1a0a2e;
+      --sky-bottom:   #ff6030;
+      --ground:       #3d2010;
+      --ground-line:  #251208;
+      --building-a:   #2a1a0a;
+      --building-b:   #201408;
+      --building-c:   #301e0c;
+      --building-d:   #251810;
+      --roof:         #0d0805;
+      --window-fill:  #ff9933;
+      --window-stroke:#cc6600;
+      --window-lit:   #ffdd55;
+      --door:         #0d0805;
+      --road:         #1a0d00;
+      --road-mark:    #cc5500;
+      --tree-trunk:   #1a0a00;
+      --tree-top:     #1a0f05;
+      --tree-top2:    #100800;
+      --moon:         #ff9922;
+      --moon-stroke:  #ff6600;
+      --cloud:        rgba(255,80,20,0.45);
+      --cloud-stroke: rgba(200,40,0,0.35);
+      --star:         #ffdd88;
+      --smoke:        rgba(80,30,0,0.4);
+      --antenna:      #4a2a10;
+    }
+
+    /* ── Neon ─────────────────────────────────────────────────────────────── */
+    .scene-root.theme-neon {
+      --sky-top:      #050510;
+      --sky-bottom:   #0a0520;
+      --ground:       #050510;
+      --ground-line:  #00ff88;
+      --building-a:   #0a0520;
+      --building-b:   #080418;
+      --building-c:   #0c0628;
+      --building-d:   #090418;
+      --roof:         #050510;
+      --window-fill:  #000000;
+      --window-stroke:#ff00ff;
+      --window-lit:   #00ffff;
+      --door:         #050510;
+      --road:         #050510;
+      --road-mark:    #ff00ff;
+      --tree-trunk:   #001a0a;
+      --tree-top:     #003300;
+      --tree-top2:    #001a00;
+      --moon:         #ff00ff;
+      --moon-stroke:  #cc00cc;
+      --cloud:        transparent;
+      --cloud-stroke: transparent;
+      --star:         #00ffff;
+      --smoke:        rgba(0,255,136,0.15);
+      --antenna:      #ff00ff;
+    }
+
+    /* ── Winter ───────────────────────────────────────────────────────────── */
+    .scene-root.theme-winter {
+      --sky-top:      #b8d4e8;
+      --sky-bottom:   #deedf7;
+      --ground:       #e8f0f8;
+      --ground-line:  #c8d8e8;
+      --building-a:   #d0ccc8;
+      --building-b:   #c0bcb8;
+      --building-c:   #d8d4d0;
+      --building-d:   #c8c4c0;
+      --roof:         #f0f4f8;
+      --window-fill:  #b8d8f0;
+      --window-stroke:#90b8d8;
+      --window-lit:   #fffcc0;
+      --door:         #6a4c30;
+      --road:         #a0a8b0;
+      --road-mark:    #d0d8e0;
+      --tree-trunk:   #6a4a28;
+      --tree-top:     #d0e4f0;
+      --tree-top2:    #b8d0e4;
+      --moon:         transparent;
+      --moon-stroke:  transparent;
+      --cloud:        rgba(255,255,255,0.95);
+      --cloud-stroke: rgba(200,220,240,0.7);
+      --star:         transparent;
+      --smoke:        rgba(220,228,236,0.5);
+      --antenna:      #a0a8b0;
+    }
+
+    /* ── Blueprint ────────────────────────────────────────────────────────── */
+    .scene-root.theme-blueprint {
+      --sky-top:      #003080;
+      --sky-bottom:   #0040a0;
+      --ground:       #002060;
+      --ground-line:  #4488ff;
+      --building-a:   #002878;
+      --building-b:   #001e60;
+      --building-c:   #003088;
+      --building-d:   #002470;
+      --roof:         #001040;
+      --window-fill:  #003898;
+      --window-stroke:#66aaff;
+      --window-lit:   #66aaff;
+      --door:         #001040;
+      --road:         #001040;
+      --road-mark:    #4488ff;
+      --tree-trunk:   #4488ff;
+      --tree-top:     #002878;
+      --tree-top2:    #001e60;
+      --moon:         #4488ff;
+      --moon-stroke:  #66aaff;
+      --cloud:        rgba(0,56,150,0.6);
+      --cloud-stroke: rgba(68,136,255,0.8);
+      --star:         #66aaff;
+      --smoke:        rgba(68,136,255,0.2);
+      --antenna:      #4488ff;
+    }
+
+    /* ── Neon: glow filter on lit windows ────────────────────────────────── */
+    .scene-root.theme-neon .window.lit {
+      filter: drop-shadow(0 0 4px var(--window-lit)) drop-shadow(0 0 10px var(--window-lit));
+    }
+
+    .scene-root.theme-neon .building {
+      filter: drop-shadow(0 0 6px var(--moon-stroke));
+    }
+
+    .scene-root.theme-neon .ground-line {
+      filter: drop-shadow(0 0 5px var(--ground-line));
+    }
+
+    /* ── Apply variables to SVG element classes ───────────────────────────── */
+    .scene-root .sky-rect-top    { fill: var(--sky-top); }
+    .scene-root .sky-rect-bottom { fill: var(--sky-bottom); }
+    .scene-root .ground-fill     { fill: var(--ground); }
+    .scene-root .ground-line     { stroke: var(--ground-line); fill: none; }
+    .scene-root .road-fill       { fill: var(--road); }
+    .scene-root .road-mark       { stroke: var(--road-mark); fill: none; }
+
+    .scene-root .building-a      { fill: var(--building-a); }
+    .scene-root .building-b      { fill: var(--building-b); }
+    .scene-root .building-c      { fill: var(--building-c); }
+    .scene-root .building-d      { fill: var(--building-d); }
+    .scene-root .roof-fill       { fill: var(--roof); }
+    .scene-root .door-fill       { fill: var(--door); }
+    .scene-root .antenna-stroke  { stroke: var(--antenna); fill: none; }
+
+    .scene-root .window          { fill: var(--window-fill); stroke: var(--window-stroke); stroke-width: 1; }
+    .scene-root .window.lit      { fill: var(--window-lit); }
+
+    .scene-root .tree-trunk      { fill: var(--tree-trunk); }
+    .scene-root .tree-top        { fill: var(--tree-top); }
+    .scene-root .tree-top-2      { fill: var(--tree-top2); }
+
+    .scene-root .moon-fill       { fill: var(--moon); stroke: var(--moon-stroke); stroke-width: 2; }
+    .scene-root .cloud-fill      { fill: var(--cloud); stroke: var(--cloud-stroke); stroke-width: 1.5; }
+    .scene-root .star-fill       { fill: var(--star); }
+    .scene-root .smoke-fill      { fill: var(--smoke); }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>CSS Restyler</h1>
+      <p>One SVG illustration. Six visual themes. Zero markup changes — only CSS.</p>
+    </div>
+
+    <!-- Theme selector -->
+    <div class="theme-bar" id="themeBar" role="group" aria-label="Theme selector"></div>
+
+    <!-- Main grid: illustration left, CSS panel right -->
+    <div class="main-grid">
+
+      <!-- Illustration -->
+      <div class="demo-area" style="padding: 0; overflow: hidden;">
+        <!-- scene-root class drives all theme CSS; JS adds theme-* class here -->
+        <g id="sceneRoot" class="scene-root">
+          <svg
+            class="demo-svg"
+            id="mainSvg"
+            viewBox="0 0 800 480"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-label="City skyline illustration"
+          >
+            <!-- ── Sky ─────────────────────────────────────────────── -->
+            <!-- Two layered rects give a gradient-like sky without defs -->
+            <rect class="sky-rect-top"    x="0"   y="0"   width="800" height="300"/>
+            <rect class="sky-rect-bottom" x="0"   y="200" width="800" height="140"/>
+
+            <!-- Stars (visible in dark themes) -->
+            <g class="stars">
+              <circle class="star-fill" cx="60"  cy="30"  r="1.5"/>
+              <circle class="star-fill" cx="130" cy="55"  r="1"/>
+              <circle class="star-fill" cx="200" cy="20"  r="1.5"/>
+              <circle class="star-fill" cx="275" cy="45"  r="1"/>
+              <circle class="star-fill" cx="340" cy="15"  r="2"/>
+              <circle class="star-fill" cx="420" cy="60"  r="1"/>
+              <circle class="star-fill" cx="490" cy="28"  r="1.5"/>
+              <circle class="star-fill" cx="560" cy="42"  r="1"/>
+              <circle class="star-fill" cx="640" cy="18"  r="2"/>
+              <circle class="star-fill" cx="710" cy="50"  r="1"/>
+              <circle class="star-fill" cx="770" cy="32"  r="1.5"/>
+              <circle class="star-fill" cx="95"  cy="80"  r="1"/>
+              <circle class="star-fill" cx="175" cy="70"  r="1.5"/>
+              <circle class="star-fill" cx="370" cy="80"  r="1"/>
+              <circle class="star-fill" cx="600" cy="65"  r="1"/>
+              <circle class="star-fill" cx="720" cy="75"  r="1.5"/>
+            </g>
+
+            <!-- Moon / Sun (low in sky; hidden in Day/Winter via transparent fill) -->
+            <circle class="moon-fill" cx="680" cy="80" r="36"/>
+
+            <!-- Clouds -->
+            <g class="clouds">
+              <!-- Cloud 1 -->
+              <g class="cloud-fill">
+                <ellipse cx="140" cy="75"  rx="40" ry="22"/>
+                <ellipse cx="110" cy="85"  rx="28" ry="16"/>
+                <ellipse cx="168" cy="87"  rx="30" ry="15"/>
+              </g>
+              <!-- Cloud 2 -->
+              <g class="cloud-fill">
+                <ellipse cx="530" cy="55"  rx="50" ry="24"/>
+                <ellipse cx="495" cy="66"  rx="32" ry="16"/>
+                <ellipse cx="562" cy="68"  rx="36" ry="16"/>
+              </g>
+              <!-- Cloud 3 (smaller, far right) -->
+              <g class="cloud-fill">
+                <ellipse cx="730" cy="120" rx="32" ry="16"/>
+                <ellipse cx="707" cy="128" rx="22" ry="12"/>
+                <ellipse cx="752" cy="129" rx="24" ry="12"/>
+              </g>
+            </g>
+
+            <!-- ── Ground & road ──────────────────────────────────── -->
+            <rect class="ground-fill" x="0" y="330" width="800" height="150"/>
+            <!-- Road surface -->
+            <rect class="road-fill" x="0" y="400" width="800" height="80"/>
+            <!-- Road centre dashes -->
+            <line class="road-mark" x1="0"   y1="440" x2="120" y2="440" stroke-width="3" stroke-dasharray="60 30"/>
+            <line class="road-mark" x1="200" y1="440" x2="600" y2="440" stroke-width="3" stroke-dasharray="60 30"/>
+            <line class="road-mark" x1="680" y1="440" x2="800" y2="440" stroke-width="3" stroke-dasharray="60 30"/>
+            <!-- Ground horizon line -->
+            <line class="ground-line" x1="0" y1="330" x2="800" y2="330" stroke-width="2"/>
+
+            <!-- ── Background buildings (behind) ─────────────────── -->
+            <!-- Tall tower, left-centre -->
+            <g class="building building-b">
+              <rect x="210" y="120" width="60" height="215"/>
+              <!-- Roof detail -->
+              <rect class="roof-fill" x="206" y="116" width="68" height="8"/>
+              <!-- Antenna -->
+              <line class="antenna-stroke" x1="240" y1="116" x2="240" y2="86" stroke-width="2"/>
+              <circle class="antenna-stroke" cx="240" cy="84" r="3" stroke-width="1.5"/>
+              <!-- Windows grid -->
+              <rect class="window"     x="218" y="135" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="234" y="135" width="12" height="10" rx="1"/>
+              <rect class="window"     x="250" y="135" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="218" y="152" width="12" height="10" rx="1"/>
+              <rect class="window"     x="234" y="152" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="250" y="152" width="12" height="10" rx="1"/>
+              <rect class="window"     x="218" y="169" width="12" height="10" rx="1"/>
+              <rect class="window"     x="234" y="169" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="250" y="169" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="218" y="186" width="12" height="10" rx="1"/>
+              <rect class="window"     x="234" y="186" width="12" height="10" rx="1"/>
+              <rect class="window"     x="250" y="186" width="12" height="10" rx="1"/>
+              <rect class="window"     x="218" y="203" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="234" y="203" width="12" height="10" rx="1"/>
+              <rect class="window"     x="250" y="203" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="218" y="220" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="234" y="220" width="12" height="10" rx="1"/>
+              <rect class="window"     x="250" y="220" width="12" height="10" rx="1"/>
+              <rect class="window"     x="218" y="237" width="12" height="10" rx="1"/>
+              <rect class="window"     x="234" y="237" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="250" y="237" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="218" y="254" width="12" height="10" rx="1"/>
+              <rect class="window"     x="234" y="254" width="12" height="10" rx="1"/>
+              <rect class="window"     x="250" y="254" width="12" height="10" rx="1"/>
+              <rect class="window"     x="218" y="271" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="234" y="271" width="12" height="10" rx="1"/>
+              <rect class="window lit" x="250" y="271" width="12" height="10" rx="1"/>
+              <rect class="window"     x="218" y="288" width="12" height="10" rx="1"/>
+              <rect class="window"     x="234" y="288" width="12" height="10" rx="1"/>
+              <rect class="window"     x="250" y="288" width="12" height="10" rx="1"/>
+              <!-- Smoke -->
+              <ellipse class="smoke-fill" cx="232" cy="82" rx="7" ry="5"/>
+              <ellipse class="smoke-fill" cx="240" cy="74" rx="9" ry="6"/>
+              <ellipse class="smoke-fill" cx="250" cy="68" rx="7" ry="5"/>
+            </g>
+
+            <!-- Wide low office block, right-centre bg -->
+            <g class="building building-d">
+              <rect x="480" y="185" width="120" height="150"/>
+              <rect class="roof-fill" x="476" y="181" width="128" height="8"/>
+              <!-- Windows 3 × 5 grid -->
+              <rect class="window"     x="492" y="200" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="516" y="200" width="18" height="12" rx="1"/>
+              <rect class="window"     x="540" y="200" width="18" height="12" rx="1"/>
+              <rect class="window"     x="564" y="200" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="492" y="220" width="18" height="12" rx="1"/>
+              <rect class="window"     x="516" y="220" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="540" y="220" width="18" height="12" rx="1"/>
+              <rect class="window"     x="564" y="220" width="18" height="12" rx="1"/>
+              <rect class="window"     x="492" y="240" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="516" y="240" width="18" height="12" rx="1"/>
+              <rect class="window"     x="540" y="240" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="564" y="240" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="492" y="260" width="18" height="12" rx="1"/>
+              <rect class="window"     x="516" y="260" width="18" height="12" rx="1"/>
+              <rect class="window"     x="540" y="260" width="18" height="12" rx="1"/>
+              <rect class="window"     x="564" y="260" width="18" height="12" rx="1"/>
+              <rect class="window"     x="492" y="280" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="516" y="280" width="18" height="12" rx="1"/>
+              <rect class="window lit" x="540" y="280" width="18" height="12" rx="1"/>
+              <rect class="window"     x="564" y="280" width="18" height="12" rx="1"/>
+              <!-- Door -->
+              <rect class="door-fill" x="526" y="302" width="28" height="33" rx="2"/>
+            </g>
+
+            <!-- ── Foreground buildings ────────────────────────────── -->
+            <!-- Far-left building -->
+            <g class="building building-a">
+              <rect x="20"  y="200" width="80" height="135"/>
+              <rect class="roof-fill" x="16"  y="194" width="88"  height="9"/>
+              <rect class="window"     x="32"  y="214" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="56"  y="214" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="32"  y="234" width="16" height="12" rx="1"/>
+              <rect class="window"     x="56"  y="234" width="16" height="12" rx="1"/>
+              <rect class="window"     x="32"  y="254" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="56"  y="254" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="32"  y="274" width="16" height="12" rx="1"/>
+              <rect class="window"     x="56"  y="274" width="16" height="12" rx="1"/>
+              <rect class="window"     x="32"  y="294" width="16" height="12" rx="1"/>
+              <rect class="window"     x="56"  y="294" width="16" height="12" rx="1"/>
+              <!-- Door -->
+              <rect class="door-fill" x="44"  y="310" width="22" height="25" rx="2"/>
+            </g>
+
+            <!-- Central prominent tower -->
+            <g class="building building-c">
+              <rect x="320" y="80"  width="90" height="255"/>
+              <!-- Tapered top -->
+              <polygon class="roof-fill" points="320,84 365,50 410,84"/>
+              <!-- Antenna on spire -->
+              <line class="antenna-stroke" x1="365" y1="50" x2="365" y2="28" stroke-width="2.5"/>
+              <circle class="antenna-stroke" cx="365" cy="26" r="3.5" stroke-width="2"/>
+              <!-- Wide windows 3 wide -->
+              <rect class="window"     x="330" y="95"  width="18" height="14" rx="1"/>
+              <rect class="window lit" x="354" y="95"  width="18" height="14" rx="1"/>
+              <rect class="window"     x="378" y="95"  width="18" height="14" rx="1"/>
+              <rect class="window lit" x="330" y="117" width="18" height="14" rx="1"/>
+              <rect class="window"     x="354" y="117" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="378" y="117" width="18" height="14" rx="1"/>
+              <rect class="window"     x="330" y="139" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="354" y="139" width="18" height="14" rx="1"/>
+              <rect class="window"     x="378" y="139" width="18" height="14" rx="1"/>
+              <rect class="window"     x="330" y="161" width="18" height="14" rx="1"/>
+              <rect class="window"     x="354" y="161" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="378" y="161" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="330" y="183" width="18" height="14" rx="1"/>
+              <rect class="window"     x="354" y="183" width="18" height="14" rx="1"/>
+              <rect class="window"     x="378" y="183" width="18" height="14" rx="1"/>
+              <rect class="window"     x="330" y="205" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="354" y="205" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="378" y="205" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="330" y="227" width="18" height="14" rx="1"/>
+              <rect class="window"     x="354" y="227" width="18" height="14" rx="1"/>
+              <rect class="window"     x="378" y="227" width="18" height="14" rx="1"/>
+              <rect class="window"     x="330" y="249" width="18" height="14" rx="1"/>
+              <rect class="window"     x="354" y="249" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="378" y="249" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="330" y="271" width="18" height="14" rx="1"/>
+              <rect class="window lit" x="354" y="271" width="18" height="14" rx="1"/>
+              <rect class="window"     x="378" y="271" width="18" height="14" rx="1"/>
+              <rect class="window"     x="330" y="293" width="18" height="14" rx="1"/>
+              <rect class="window"     x="354" y="293" width="18" height="14" rx="1"/>
+              <rect class="window"     x="378" y="293" width="18" height="14" rx="1"/>
+              <!-- Door (double) -->
+              <rect class="door-fill" x="345" y="308" width="18" height="27" rx="2"/>
+              <rect class="door-fill" x="367" y="308" width="18" height="27" rx="2"/>
+            </g>
+
+            <!-- Right-side shorter block -->
+            <g class="building building-a">
+              <rect x="640" y="220" width="100" height="115"/>
+              <rect class="roof-fill" x="636" y="216" width="108" height="8"/>
+              <rect class="window"     x="652" y="234" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="674" y="234" width="16" height="12" rx="1"/>
+              <rect class="window"     x="696" y="234" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="718" y="234" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="652" y="254" width="16" height="12" rx="1"/>
+              <rect class="window"     x="674" y="254" width="16" height="12" rx="1"/>
+              <rect class="window"     x="696" y="254" width="16" height="12" rx="1"/>
+              <rect class="window"     x="718" y="254" width="16" height="12" rx="1"/>
+              <rect class="window"     x="652" y="274" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="674" y="274" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="696" y="274" width="16" height="12" rx="1"/>
+              <rect class="window"     x="718" y="274" width="16" height="12" rx="1"/>
+              <rect class="window lit" x="652" y="294" width="16" height="12" rx="1"/>
+              <rect class="window"     x="674" y="294" width="16" height="12" rx="1"/>
+              <rect class="window"     x="696" y="294" width="16" height="12" rx="1"/>
+              <rect class="window"     x="718" y="294" width="16" height="12" rx="1"/>
+              <!-- Door -->
+              <rect class="door-fill" x="679" y="310" width="22" height="25" rx="2"/>
+            </g>
+
+            <!-- ── Trees ───────────────────────────────────────────── -->
+            <!-- Left tree -->
+            <g class="tree">
+              <rect  class="tree-trunk" x="144" y="300" width="8" height="35" rx="2"/>
+              <ellipse class="tree-top"   cx="148" cy="292" rx="22" ry="28"/>
+              <ellipse class="tree-top-2" cx="148" cy="280" rx="16" ry="20"/>
+            </g>
+            <!-- Right tree -->
+            <g class="tree">
+              <rect  class="tree-trunk" x="454" y="298" width="8" height="37" rx="2"/>
+              <ellipse class="tree-top"   cx="458" cy="290" rx="24" ry="30"/>
+              <ellipse class="tree-top-2" cx="458" cy="277" rx="17" ry="22"/>
+            </g>
+            <!-- Small tree far right -->
+            <g class="tree">
+              <rect  class="tree-trunk" x="764" y="308" width="6" height="26" rx="1"/>
+              <ellipse class="tree-top"   cx="767" cy="301" rx="16" ry="20"/>
+              <ellipse class="tree-top-2" cx="767" cy="291" rx="11" ry="14"/>
+            </g>
+          </svg>
+        </g>
+      </div>
+
+      <!-- CSS panel -->
+      <div class="demo-area css-panel">
+        <div class="panel-header">
+          <span class="panel-title" id="panelLabel">Active CSS</span>
+          <span class="copy-hint" id="copyHint" role="button" tabindex="0">click to copy</span>
+        </div>
+        <div class="info-box" id="cssOutput" role="button" tabindex="0" aria-label="Active theme CSS — click to copy"></div>
+      </div>
+
+    </div>
+
+    <!-- Educational insight -->
+    <p class="insight-strip" id="insightStrip"></p>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

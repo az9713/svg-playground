@@ -1,0 +1,10 @@
+{
+  "id": "01-infinite-scaling",
+  "title": "Infinite Scaling",
+  "category": "core",
+  "difficulty": 1,
+  "tech": ["vanilla"],
+  "description": "Zoom SVG vs PNG side-by-side — zero pixelation proves resolution independence.",
+  "svgElements": ["svg", "circle", "rect", "text", "path"],
+  "svgAttributes": ["viewBox", "transform"]
+}

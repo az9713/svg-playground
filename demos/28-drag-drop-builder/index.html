@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drag & Drop Builder — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 680px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* ── Toolbar ─────────────────────────────────────────────────── */
+    .toolbar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.75rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .toolbar-title {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .tool-item {
+      width: 80px;
+      height: 64px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      cursor: grab;
+      user-select: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+      -webkit-user-drag: none;
+    }
+
+    .tool-item:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(0,212,255,0.2);
+    }
+
+    .tool-item:active {
+      cursor: grabbing;
+    }
+
+    .tool-item svg {
+      width: 36px;
+      height: 36px;
+      pointer-events: none;
+    }
+
+    .tool-label {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* ── Canvas area ─────────────────────────────────────────────── */
+    .canvas-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .canvas-area {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      flex: 1;
+      min-height: 420px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.18s;
+    }
+
+    .canvas-area.drag-over {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 20px rgba(0,212,255,0.08);
+    }
+
+    .canvas-area.drag-over::after {
+      content: 'Drop to place';
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      color: var(--accent);
+      pointer-events: none;
+    }
+
+    #builder-svg {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0; left: 0;
+      cursor: default;
+    }
+
+    /* ── Selection handles (rendered as SVG, styled here) ───────── */
+    .sel-handle {
+      fill: white;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+      cursor: nwse-resize;
+    }
+
+    .rot-handle {
+      fill: #f6c90e;
+      stroke: #e0b800;
+      stroke-width: 1.5;
+      cursor: crosshair;
+    }
+
+    /* ── Controls bar ────────────────────────────────────────────── */
+    .controls-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.35rem 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.danger:hover:not(:disabled) {
+      border-color: #ff4477;
+      color: #ff4477;
+    }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .color-swatch-row {
+      display: flex;
+      gap: 0.3rem;
+      align-items: center;
+    }
+
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.15);
+    }
+
+    .color-swatch.active {
+      border-color: white;
+    }
+
+    .status-text {
+      margin-left: auto;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    /* ── Export panel ────────────────────────────────────────────── */
+    .export-area {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .export-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .export-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .export-code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.6rem 0.8rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.68rem;
+      color: #c0c8e8;
+      white-space: pre-wrap;
+      max-height: 120px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+
+    .hint-text {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Drag & Drop Builder</h1>
+      <p>Drag shapes from the toolbar onto the canvas. Select to resize, rotate, recolor, or reorder. Export the result as SVG markup.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="toolbar-title">Shapes</div>
+        <div class="tool-item" data-shape="rect" draggable="true">
+          <svg viewBox="0 0 36 36"><rect x="4" y="8" width="28" height="20" rx="3" fill="#00d4ff" opacity="0.85"/></svg>
+          <span class="tool-label">Rect</span>
+        </div>
+        <div class="tool-item" data-shape="circle" draggable="true">
+          <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="#ff4477" opacity="0.85"/></svg>
+          <span class="tool-label">Circle</span>
+        </div>
+        <div class="tool-item" data-shape="star" draggable="true">
+          <svg viewBox="0 0 36 36"><polygon points="18,3 21.5,13 32,13 23.5,19.5 26.5,30 18,23.5 9.5,30 12.5,19.5 4,13 14.5,13" fill="#f6c90e" opacity="0.9"/></svg>
+          <span class="tool-label">Star</span>
+        </div>
+        <div class="tool-item" data-shape="triangle" draggable="true">
+          <svg viewBox="0 0 36 36"><polygon points="18,4 33,32 3,32" fill="#44cc88" opacity="0.85"/></svg>
+          <span class="tool-label">Triangle</span>
+        </div>
+        <div class="tool-item" data-shape="text" draggable="true">
+          <svg viewBox="0 0 36 36"><text x="18" y="26" text-anchor="middle" font-size="22" font-family="serif" font-weight="bold" fill="#c792ea">T</text></svg>
+          <span class="tool-label">Text</span>
+        </div>
+      </div>
+
+      <!-- Canvas + controls -->
+      <div class="canvas-wrapper">
+
+        <div class="controls-bar">
+          <button class="ctrl-btn" id="btn-forward" disabled>Bring Forward</button>
+          <button class="ctrl-btn" id="btn-backward" disabled>Send Back</button>
+          <div class="ctrl-sep"></div>
+          <div class="color-swatch-row" id="color-swatches">
+            <span style="font-size:0.72rem;color:var(--text-muted);">Color:</span>
+          </div>
+          <div class="ctrl-sep"></div>
+          <button class="ctrl-btn danger" id="btn-delete" disabled>Delete</button>
+          <button class="ctrl-btn" id="btn-clear" style="margin-left:auto;">Clear All</button>
+          <span class="status-text" id="status-text">0 shapes</span>
+        </div>
+
+        <div class="canvas-area" id="canvas-area">
+          <svg id="builder-svg" viewBox="0 0 700 420" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+            <defs id="builder-defs"></defs>
+            <g id="shapes-layer"></g>
+            <g id="handles-layer"></g>
+          </svg>
+          <div class="hint-text" id="canvas-hint">Drag shapes from the toolbar to start building</div>
+        </div>
+
+        <div class="export-area">
+          <div class="export-header">
+            <span class="export-title">SVG Output</span>
+            <button class="ctrl-btn" id="btn-export">Update Export</button>
+            <button class="ctrl-btn" id="btn-copy-export">Copy SVG</button>
+            <button class="ctrl-btn" id="btn-download-export">Download</button>
+          </div>
+          <div class="export-code" id="export-code"><!-- Build something to see the SVG --></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

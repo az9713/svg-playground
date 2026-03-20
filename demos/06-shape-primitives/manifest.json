@@ -1,0 +1,10 @@
+{
+  "id": "06-shape-primitives",
+  "title": "Shape Primitives Lab",
+  "category": "shapes-paths",
+  "difficulty": 1,
+  "tech": ["vanilla"],
+  "description": "Tweak rect, circle, ellipse, line, polyline, and polygon parameters with sliders.",
+  "svgElements": ["rect", "circle", "ellipse", "line", "polyline", "polygon"],
+  "svgAttributes": ["x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "points", "fill", "stroke"]
+}

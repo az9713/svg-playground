@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generative Art Engine — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .demo-area {
+      padding: 0;
+      overflow: hidden;
+      background: #0a0a12;
+      border-color: #1e1e3a;
+    }
+
+    #art-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-height: 70vh;
+    }
+
+    /* ── Controls panel ──────────────────────────────────────── */
+    .controls-panel {
+      width: 100%;
+      max-width: 900px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+      align-items: center;
+    }
+
+    .controls-row.top {
+      justify-content: space-between;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .controls-row.top .left-group,
+    .controls-row.top .right-group {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Mode tabs */
+    .mode-tabs {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .mode-tab {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.7rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .mode-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0a0a12;
+    }
+
+    /* Action buttons */
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.btn-accent {
+      background: rgba(0, 212, 255, 0.12);
+      border-color: rgba(0, 212, 255, 0.4);
+      color: var(--accent);
+    }
+
+    .btn.btn-accent:hover {
+      background: var(--accent);
+      color: #0a0a12;
+    }
+
+    /* Sliders grid */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.7rem 1.5rem;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .slider-name {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .slider-value {
+      font-size: 0.78rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      min-width: 3ch;
+      text-align: right;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Palette row */
+    .palette-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .palette-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .palette-swatches {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .palette-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .palette-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .palette-btn.active {
+      border-color: #fff;
+      transform: scale(1.15);
+    }
+
+    .palette-btn canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .status-text {
+      font-size: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text-muted);
+    }
+
+    .status-text span {
+      color: var(--accent);
+    }
+
+    /* Generating overlay */
+    #generating-badge {
+      font-size: 0.72rem;
+      background: rgba(0, 212, 255, 0.12);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      border-radius: 999px;
+      padding: 0.15rem 0.6rem;
+      color: var(--accent);
+      opacity: 0;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    #generating-badge.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Generative Art Engine</h1>
+      <p>Algorithmic art created with SVG — five distinct generative systems, each driven by parameter sliders.</p>
+    </div>
+
+    <!-- Canvas -->
+    <div class="demo-area">
+      <svg
+        id="art-svg"
+        class="demo-svg"
+        viewBox="0 0 800 800"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="Generative artwork"
+      >
+        <defs id="art-defs"></defs>
+        <rect id="art-bg" width="800" height="800" fill="#0a0a12"/>
+        <g id="art-root"></g>
+      </svg>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-panel">
+
+      <!-- Top row: mode + actions -->
+      <div class="controls-row top">
+        <div class="left-group">
+          <div class="mode-tabs" id="mode-tabs">
+            <button class="mode-tab active" data-mode="spiral-rose">Spiral Rose</button>
+            <button class="mode-tab" data-mode="tessellation">Tessellation</button>
+            <button class="mode-tab" data-mode="flow-field">Flow Field</button>
+            <button class="mode-tab" data-mode="circle-packing">Circle Packing</button>
+            <button class="mode-tab" data-mode="phyllotaxis">Phyllotaxis</button>
+          </div>
+        </div>
+        <div class="right-group">
+          <button class="btn" id="btn-randomize">Randomize</button>
+          <button class="btn btn-accent" id="btn-export">Export SVG</button>
+        </div>
+      </div>
+
+      <!-- Palette row -->
+      <div class="palette-row">
+        <span class="palette-label">Palette</span>
+        <div class="palette-swatches" id="palette-swatches"></div>
+      </div>
+
+      <!-- Sliders (populated by JS per mode) -->
+      <div class="sliders-grid" id="sliders-grid"></div>
+
+      <!-- Status bar -->
+      <div class="status-bar">
+        <div class="status-text" id="status-text">
+          Mode: <span id="status-mode">Spiral Rose</span> &nbsp;|&nbsp;
+          Elements: <span id="status-elements">0</span> &nbsp;|&nbsp;
+          Seed: <span id="status-seed">0</span>
+        </div>
+        <div id="generating-badge">Generating&hellip;</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

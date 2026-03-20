@@ -1,0 +1,1078 @@
+[
+  {
+    "id": "01-infinite-scaling",
+    "title": "Infinite Scaling",
+    "category": "core",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Zoom SVG vs PNG side-by-side — zero pixelation proves resolution independence.",
+    "svgElements": [
+      "svg",
+      "circle",
+      "rect",
+      "text",
+      "path"
+    ],
+    "svgAttributes": [
+      "viewBox",
+      "transform"
+    ]
+  },
+  {
+    "id": "02-file-size",
+    "title": "File Size Showdown",
+    "category": "core",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Same image, SVG vs PNG — byte comparison proves SVG's efficiency for vector content.",
+    "svgElements": [
+      "svg",
+      "rect",
+      "circle",
+      "path",
+      "text"
+    ],
+    "svgAttributes": [
+      "viewBox"
+    ]
+  },
+  {
+    "id": "03-view-source",
+    "title": "View Source",
+    "category": "core",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Right-click an 'image' and see readable XML code — SVG is text you can read, edit, and version control.",
+    "svgElements": [
+      "svg",
+      "g",
+      "path",
+      "circle",
+      "rect",
+      "text"
+    ],
+    "svgAttributes": [
+      "viewBox",
+      "fill",
+      "stroke",
+      "d"
+    ]
+  },
+  {
+    "id": "04-resolution-independence",
+    "title": "Resolution Independence",
+    "category": "core",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "One SVG file renders crisp on phone, tablet, and 4K — no @2x, @3x image variants needed.",
+    "svgElements": [
+      "svg",
+      "circle",
+      "rect",
+      "path",
+      "text"
+    ],
+    "svgAttributes": [
+      "viewBox",
+      "width",
+      "height"
+    ]
+  },
+  {
+    "id": "05-path-commands",
+    "title": "Interactive Path Builder",
+    "category": "shapes-paths",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Draw SVG paths interactively — click to place points, see M/L/C/Q/A syntax build in real time.",
+    "svgElements": [
+      "path"
+    ],
+    "svgAttributes": [
+      "d",
+      "stroke",
+      "fill",
+      "stroke-width"
+    ]
+  },
+  {
+    "id": "06-shape-primitives",
+    "title": "Shape Primitives Lab",
+    "category": "shapes-paths",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Tweak rect, circle, ellipse, line, polyline, and polygon parameters with sliders.",
+    "svgElements": [
+      "rect",
+      "circle",
+      "ellipse",
+      "line",
+      "polyline",
+      "polygon"
+    ],
+    "svgAttributes": [
+      "x",
+      "y",
+      "width",
+      "height",
+      "rx",
+      "ry",
+      "cx",
+      "cy",
+      "r",
+      "points",
+      "fill",
+      "stroke"
+    ]
+  },
+  {
+    "id": "07-gradient-studio",
+    "title": "Gradient Studio",
+    "category": "paint-style",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Build linear and radial gradients with draggable color stops and real-time preview.",
+    "svgElements": [
+      "linearGradient",
+      "radialGradient",
+      "stop",
+      "rect",
+      "circle"
+    ],
+    "svgAttributes": [
+      "offset",
+      "stop-color",
+      "stop-opacity",
+      "x1",
+      "y1",
+      "x2",
+      "y2",
+      "cx",
+      "cy",
+      "r",
+      "fx",
+      "fy",
+      "gradientUnits",
+      "spreadMethod"
+    ]
+  },
+  {
+    "id": "08-pattern-creator",
+    "title": "Pattern Creator",
+    "category": "paint-style",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Design repeating tile patterns — adjust tile size, rotation, colors, and see them tile infinitely.",
+    "svgElements": [
+      "pattern",
+      "rect",
+      "circle",
+      "line",
+      "path",
+      "polygon"
+    ],
+    "svgAttributes": [
+      "patternUnits",
+      "patternTransform",
+      "width",
+      "height",
+      "x",
+      "y"
+    ]
+  },
+  {
+    "id": "09-stroke-explorer",
+    "title": "Stroke Explorer",
+    "category": "paint-style",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Explore stroke-dasharray animations, linecap/linejoin styles, and fill-rule — the hidden depth of SVG strokes.",
+    "svgElements": [
+      "path",
+      "line",
+      "polygon",
+      "rect"
+    ],
+    "svgAttributes": [
+      "stroke-dasharray",
+      "stroke-dashoffset",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "stroke-width",
+      "fill-rule"
+    ]
+  },
+  {
+    "id": "10-css-restyler",
+    "title": "CSS Restyler",
+    "category": "paint-style",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Same SVG illustration, swap CSS — dark mode, seasonal themes, neon glow. Proves SVG is styleable like HTML.",
+    "svgElements": [
+      "svg",
+      "g",
+      "path",
+      "circle",
+      "rect"
+    ],
+    "svgAttributes": [
+      "class",
+      "fill",
+      "stroke"
+    ]
+  },
+  {
+    "id": "11-text-on-path",
+    "title": "Text on Path",
+    "category": "text",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Place text along any SVG path — drag to adjust offset, change curves, edit text live.",
+    "svgElements": [
+      "text",
+      "textPath",
+      "path",
+      "tspan"
+    ],
+    "svgAttributes": [
+      "startOffset",
+      "textLength",
+      "lengthAdjust",
+      "href",
+      "d"
+    ]
+  },
+  {
+    "id": "12-living-text",
+    "title": "Living Text",
+    "category": "text",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "SVG text is selectable, searchable, translatable — unlike rasterized text in images.",
+    "svgElements": [
+      "text",
+      "tspan"
+    ],
+    "svgAttributes": [
+      "font-size",
+      "font-family",
+      "fill",
+      "x",
+      "y",
+      "dx",
+      "dy"
+    ]
+  },
+  {
+    "id": "13-text-animation",
+    "title": "Text Animation",
+    "category": "text",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Animate SVG text — stroke drawing, letter reveals, typing effects, all with CSS and SMIL.",
+    "svgElements": [
+      "text",
+      "tspan",
+      "textPath",
+      "animate"
+    ],
+    "svgAttributes": [
+      "stroke-dasharray",
+      "stroke-dashoffset",
+      "opacity",
+      "font-size"
+    ]
+  },
+  {
+    "id": "14-viewbox-explorer",
+    "title": "ViewBox Explorer",
+    "category": "transforms",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Interactive viewBox + preserveAspectRatio visualizer — understand SVG's coordinate system.",
+    "svgElements": [
+      "svg",
+      "rect",
+      "circle",
+      "text"
+    ],
+    "svgAttributes": [
+      "viewBox",
+      "preserveAspectRatio",
+      "width",
+      "height"
+    ]
+  },
+  {
+    "id": "15-transform-playground",
+    "title": "Transform Playground",
+    "category": "transforms",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Explore translate, rotate, scale, and skew transforms — see the transformation matrix update live.",
+    "svgElements": [
+      "g",
+      "rect",
+      "circle",
+      "text"
+    ],
+    "svgAttributes": [
+      "transform",
+      "transform-origin"
+    ]
+  },
+  {
+    "id": "16-nested-worlds",
+    "title": "Nested Worlds",
+    "category": "transforms",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "SVGs inside SVGs — each with its own coordinate space, demonstrating composability.",
+    "svgElements": [
+      "svg",
+      "g",
+      "rect",
+      "circle",
+      "use"
+    ],
+    "svgAttributes": [
+      "viewBox",
+      "x",
+      "y",
+      "width",
+      "height"
+    ]
+  },
+  {
+    "id": "17-filter-pipeline",
+    "title": "Filter Pipeline",
+    "category": "filters",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Build SVG filter chains visually — drag filter primitives into a pipeline, tweak parameters, see results instantly.",
+    "svgElements": [
+      "filter",
+      "feGaussianBlur",
+      "feColorMatrix",
+      "feDropShadow",
+      "feTurbulence",
+      "feDisplacementMap",
+      "feComposite",
+      "feMorphology"
+    ],
+    "svgAttributes": [
+      "in",
+      "in2",
+      "result",
+      "stdDeviation",
+      "type",
+      "values",
+      "dx",
+      "dy"
+    ]
+  },
+  {
+    "id": "18-turbulence-lab",
+    "title": "Turbulence Lab",
+    "category": "filters",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "feTurbulence parameters create clouds, marble, fire, wood textures — all procedural, no images.",
+    "svgElements": [
+      "filter",
+      "feTurbulence",
+      "feColorMatrix",
+      "feDisplacementMap",
+      "feDiffuseLighting"
+    ],
+    "svgAttributes": [
+      "baseFrequency",
+      "numOctaves",
+      "seed",
+      "type",
+      "stitchTiles"
+    ]
+  },
+  {
+    "id": "19-lighting-studio",
+    "title": "Lighting Studio",
+    "category": "filters",
+    "difficulty": 3,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "3D bump mapping with SVG filters — drag the light source over textured surfaces.",
+    "svgElements": [
+      "filter",
+      "feDiffuseLighting",
+      "feSpecularLighting",
+      "fePointLight",
+      "feDistantLight",
+      "feSpotLight",
+      "feComposite"
+    ],
+    "svgAttributes": [
+      "surfaceScale",
+      "diffuseConstant",
+      "specularConstant",
+      "specularExponent",
+      "azimuth",
+      "elevation",
+      "x",
+      "y",
+      "z"
+    ]
+  },
+  {
+    "id": "20-blend-modes",
+    "title": "Blend Mode Gallery",
+    "category": "filters",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "All mix-blend-modes on layered SVG elements — see how colors combine.",
+    "svgElements": [
+      "circle",
+      "rect",
+      "g"
+    ],
+    "svgAttributes": [
+      "style",
+      "mix-blend-mode",
+      "opacity"
+    ]
+  },
+  {
+    "id": "21-displacement-warper",
+    "title": "Displacement Warper",
+    "category": "filters",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Distort SVG content with feDisplacementMap — warp text and shapes with turbulence.",
+    "svgElements": [
+      "filter",
+      "feDisplacementMap",
+      "feTurbulence",
+      "feImage"
+    ],
+    "svgAttributes": [
+      "in",
+      "in2",
+      "scale",
+      "xChannelSelector",
+      "yChannelSelector"
+    ]
+  },
+  {
+    "id": "22-smil-animation",
+    "title": "SMIL Animator",
+    "category": "animation",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Declarative SVG animation with SMIL — no JavaScript required. Animate attributes, transforms, motion paths, and more.",
+    "svgElements": [
+      "animate",
+      "animateTransform",
+      "animateMotion",
+      "set"
+    ],
+    "svgAttributes": [
+      "attributeName",
+      "from",
+      "to",
+      "dur",
+      "repeatCount",
+      "values",
+      "keyTimes",
+      "calcMode"
+    ]
+  },
+  {
+    "id": "23-css-motion",
+    "title": "CSS Motion",
+    "category": "animation",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Animate SVG with CSS — @keyframes, transitions, hover effects, and motion paths. No JavaScript needed.",
+    "svgElements": [
+      "circle",
+      "rect",
+      "path",
+      "g",
+      "line"
+    ],
+    "svgAttributes": [
+      "class",
+      "style"
+    ]
+  },
+  {
+    "id": "24-motion-path",
+    "title": "Motion Path Rider",
+    "category": "animation",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Objects follow SVG path trajectories — the ultimate motion control.",
+    "svgElements": [
+      "animateMotion",
+      "mpath",
+      "path",
+      "circle"
+    ],
+    "svgAttributes": [
+      "path",
+      "rotate",
+      "keyPoints",
+      "keyTimes",
+      "calcMode"
+    ]
+  },
+  {
+    "id": "25-shape-shifter",
+    "title": "Shape Shifter",
+    "category": "animation",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Morph between arbitrary SVG shapes — smooth interpolation of path data.",
+    "svgElements": [
+      "path",
+      "animate"
+    ],
+    "svgAttributes": [
+      "d",
+      "values",
+      "dur",
+      "repeatCount"
+    ]
+  },
+  {
+    "id": "26-dom-surgery",
+    "title": "DOM Surgery",
+    "category": "interactivity",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "JavaScript reaches inside SVG — add, remove, modify elements live. SVG IS the DOM.",
+    "svgElements": [
+      "svg",
+      "g",
+      "rect",
+      "circle",
+      "text",
+      "path"
+    ],
+    "svgAttributes": [
+      "id",
+      "class",
+      "fill",
+      "transform"
+    ]
+  },
+  {
+    "id": "27-event-playground",
+    "title": "Event Playground",
+    "category": "interactivity",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Every SVG event visualized — click, hover, drag, mouse tracking, keyboard. SVG elements are fully interactive DOM nodes.",
+    "svgElements": [
+      "circle",
+      "rect",
+      "path",
+      "g",
+      "text"
+    ],
+    "svgAttributes": [
+      "cursor",
+      "pointer-events"
+    ]
+  },
+  {
+    "id": "28-drag-drop-builder",
+    "title": "Drag & Drop Builder",
+    "category": "interactivity",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Rearrange SVG elements by dragging — build compositions interactively.",
+    "svgElements": [
+      "rect",
+      "circle",
+      "polygon",
+      "text",
+      "g",
+      "use"
+    ],
+    "svgAttributes": [
+      "transform",
+      "x",
+      "y",
+      "cursor"
+    ]
+  },
+  {
+    "id": "29-html-inside-svg",
+    "title": "HTML Inside SVG",
+    "category": "interactivity",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "foreignObject: embed HTML forms, video, and rich content inside vector graphics.",
+    "svgElements": [
+      "foreignObject",
+      "svg",
+      "rect",
+      "circle"
+    ],
+    "svgAttributes": [
+      "x",
+      "y",
+      "width",
+      "height",
+      "requiredExtensions"
+    ]
+  },
+  {
+    "id": "30-symbol-library",
+    "title": "Symbol Library",
+    "category": "composability",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Define once, <use> everywhere — SVG's built-in component system.",
+    "svgElements": [
+      "symbol",
+      "use",
+      "defs",
+      "g"
+    ],
+    "svgAttributes": [
+      "id",
+      "href",
+      "x",
+      "y",
+      "width",
+      "height",
+      "viewBox"
+    ]
+  },
+  {
+    "id": "31-clip-path",
+    "title": "Clip Path Sculptor",
+    "category": "composability",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Clip SVG content to any shape — circles, polygons, text, and custom paths as clipping masks.",
+    "svgElements": [
+      "clipPath",
+      "circle",
+      "rect",
+      "polygon",
+      "text",
+      "path",
+      "image"
+    ],
+    "svgAttributes": [
+      "clip-path",
+      "clip-rule"
+    ]
+  },
+  {
+    "id": "32-mask-workshop",
+    "title": "Mask Workshop",
+    "category": "composability",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Soft-edge masking with luminance gradients — control visibility with grayscale values.",
+    "svgElements": [
+      "mask",
+      "rect",
+      "circle",
+      "linearGradient",
+      "radialGradient"
+    ],
+    "svgAttributes": [
+      "mask",
+      "maskUnits",
+      "maskContentUnits"
+    ]
+  },
+  {
+    "id": "33-data-chart",
+    "title": "Data → Chart",
+    "category": "data-driven",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Feed JSON data, get live SVG visualizations — bar charts, line charts, pie charts, all built from scratch.",
+    "svgElements": [
+      "rect",
+      "line",
+      "circle",
+      "path",
+      "text",
+      "g"
+    ],
+    "svgAttributes": [
+      "x",
+      "y",
+      "width",
+      "height",
+      "d",
+      "transform",
+      "fill",
+      "stroke"
+    ]
+  },
+  {
+    "id": "34-generative-art",
+    "title": "Generative Art Engine",
+    "category": "data-driven",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Algorithmic SVG art with parameter sliders — spirals, fractals, flow fields, and geometric patterns.",
+    "svgElements": [
+      "circle",
+      "line",
+      "path",
+      "g",
+      "use"
+    ],
+    "svgAttributes": [
+      "transform",
+      "stroke",
+      "fill",
+      "opacity",
+      "d"
+    ]
+  },
+  {
+    "id": "35-interactive-map",
+    "title": "Interactive Map",
+    "category": "data-driven",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "SVG world map with hover regions, zoom, tooltips — geographic data visualization.",
+    "svgElements": [
+      "path",
+      "g",
+      "text",
+      "circle"
+    ],
+    "svgAttributes": [
+      "d",
+      "fill",
+      "stroke",
+      "data-country",
+      "transform"
+    ]
+  },
+  {
+    "id": "36-screen-reader",
+    "title": "Screen Reader View",
+    "category": "accessibility",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Accessible SVG with title, desc, ARIA — see the accessibility tree that screen readers navigate.",
+    "svgElements": [
+      "title",
+      "desc",
+      "text",
+      "g"
+    ],
+    "svgAttributes": [
+      "role",
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+      "tabindex"
+    ]
+  },
+  {
+    "id": "37-motion-respect",
+    "title": "Motion Respect",
+    "category": "accessibility",
+    "difficulty": 1,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "SVG animations that honor prefers-reduced-motion — inclusive design in action.",
+    "svgElements": [
+      "animate",
+      "animateTransform",
+      "circle",
+      "rect"
+    ],
+    "svgAttributes": [
+      "prefers-reduced-motion"
+    ]
+  },
+  {
+    "id": "38-svg-optimizer",
+    "title": "SVG Optimizer",
+    "category": "performance",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Paste SVG, see optimized output — remove metadata, simplify paths, compare file sizes.",
+    "svgElements": [
+      "svg"
+    ],
+    "svgAttributes": []
+  },
+  {
+    "id": "39-complexity-profiler",
+    "title": "Complexity Profiler",
+    "category": "performance",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Visualize rendering cost per SVG element — find performance bottlenecks.",
+    "svgElements": [
+      "svg",
+      "g",
+      "path",
+      "filter"
+    ],
+    "svgAttributes": []
+  },
+  {
+    "id": "40-skin-editor",
+    "title": "Skin Editor",
+    "category": "meta",
+    "difficulty": 3,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Edit the playground's own SVG skin live — the ultimate meta-demo proving SVG's programmability.",
+    "svgElements": [
+      "svg",
+      "rect",
+      "pattern",
+      "circle",
+      "line",
+      "text"
+    ],
+    "svgAttributes": [
+      "fill",
+      "stroke",
+      "stop-color",
+      "font-size"
+    ]
+  },
+  {
+    "id": "41-gradient-painting",
+    "title": "Gradient Painting",
+    "category": "realism",
+    "difficulty": 3,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Photorealistic artwork from hundreds of layered gradients — peel layers to see construction.",
+    "svgElements": [
+      "radialGradient",
+      "linearGradient",
+      "ellipse",
+      "circle",
+      "path"
+    ],
+    "svgAttributes": [
+      "cx",
+      "cy",
+      "r",
+      "fx",
+      "fy",
+      "stop-color",
+      "stop-opacity",
+      "opacity"
+    ]
+  },
+  {
+    "id": "42-path-stacking",
+    "title": "Path Stacking Depth",
+    "category": "realism",
+    "difficulty": 3,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "A realistic landscape from stacked paths — shadows, highlights, texture. Toggle layers to see construction.",
+    "svgElements": [
+      "path",
+      "g",
+      "linearGradient",
+      "radialGradient"
+    ],
+    "svgAttributes": [
+      "d",
+      "fill",
+      "opacity",
+      "filter"
+    ]
+  },
+  {
+    "id": "43-filter-photorealism",
+    "title": "Filter Photorealism",
+    "category": "realism",
+    "difficulty": 3,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "feTurbulence + feDisplacementMap + feDiffuseLighting = realistic water, clouds, skin. Tweak to see the magic.",
+    "svgElements": [
+      "filter",
+      "feTurbulence",
+      "feDisplacementMap",
+      "feDiffuseLighting",
+      "feSpecularLighting",
+      "feComposite",
+      "feGaussianBlur"
+    ],
+    "svgAttributes": [
+      "baseFrequency",
+      "numOctaves",
+      "scale",
+      "surfaceScale",
+      "specularExponent"
+    ]
+  },
+  {
+    "id": "44-mesh-gradient",
+    "title": "Mesh Gradient Art",
+    "category": "realism",
+    "difficulty": 3,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "SVG mesh gradients for smooth, organic color fields — the newest SVG feature for photorealism.",
+    "svgElements": [
+      "mesh",
+      "meshrow",
+      "meshpatch",
+      "stop",
+      "path"
+    ],
+    "svgAttributes": [
+      "x",
+      "y",
+      "stop-color"
+    ]
+  },
+  {
+    "id": "45-hybrid-masterpiece",
+    "title": "Hybrid Masterpiece",
+    "category": "realism",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Embed raster photos via <image> and overlay crisp SVG vectors — best of both worlds.",
+    "svgElements": [
+      "image",
+      "rect",
+      "text",
+      "path",
+      "clipPath",
+      "filter"
+    ],
+    "svgAttributes": [
+      "href",
+      "x",
+      "y",
+      "width",
+      "height",
+      "preserveAspectRatio"
+    ]
+  },
+  {
+    "id": "46-svg-vs-photo",
+    "title": "SVG vs Photo Challenge",
+    "category": "realism",
+    "difficulty": 2,
+    "tech": [
+      "vanilla"
+    ],
+    "description": "Side-by-side: can you tell which is SVG and which is raster? Zoom in to find out.",
+    "svgElements": [
+      "svg",
+      "path",
+      "radialGradient",
+      "linearGradient",
+      "circle",
+      "ellipse",
+      "filter"
+    ],
+    "svgAttributes": [
+      "d",
+      "fill",
+      "opacity",
+      "filter"
+    ]
+  }
+]

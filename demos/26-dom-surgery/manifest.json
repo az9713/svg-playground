@@ -1,0 +1,1 @@
+{"id":"26-dom-surgery","title":"DOM Surgery","category":"interactivity","difficulty":2,"tech":["vanilla"],"description":"JavaScript reaches inside SVG — add, remove, modify elements live. SVG IS the DOM.","svgElements":["svg","g","rect","circle","text","path"],"svgAttributes":["id","class","fill","transform"]}

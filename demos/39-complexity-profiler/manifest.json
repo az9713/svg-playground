@@ -1,0 +1,1 @@
+{"id":"39-complexity-profiler","title":"Complexity Profiler","category":"performance","difficulty":2,"tech":["vanilla"],"description":"Visualize rendering cost per SVG element — find performance bottlenecks.","svgElements":["svg","g","path","filter"],"svgAttributes":[]}

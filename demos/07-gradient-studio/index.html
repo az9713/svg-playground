@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gradient Studio — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 980px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Top controls row ────────────────────────────────────────────────── */
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .btn-group {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .btn-group button {
+      background: var(--bg);
+      border: none;
+      border-right: 1px solid var(--border);
+      padding: 0.35rem 0.9rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-group button:last-child {
+      border-right: none;
+    }
+
+    .btn-group button:hover {
+      background: var(--bg-surface);
+      color: var(--text);
+    }
+
+    .btn-group button.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    select.inline-select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.65rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: border-color 0.15s;
+    }
+
+    select.inline-select:hover {
+      border-color: var(--accent);
+    }
+
+    /* ── Preview stage ───────────────────────────────────────────────────── */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: hidden;
+      /* checkerboard background */
+      background-color: #111;
+      background-image:
+        linear-gradient(45deg, #ffffff0d 25%, transparent 25%),
+        linear-gradient(-45deg, #ffffff0d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ffffff0d 75%),
+        linear-gradient(-45deg, transparent 75%, #ffffff0d 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+
+    #previewSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: default;
+    }
+
+    /* Drag handles on the SVG overlay */
+    .handle {
+      cursor: grab;
+    }
+
+    .handle:active {
+      cursor: grabbing;
+    }
+
+    /* ── Gradient stop bar ───────────────────────────────────────────────── */
+    .stop-bar-section {
+      width: 100%;
+    }
+
+    .stop-bar-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .stop-bar-label span {
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .stop-bar-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+
+    .stop-bar-container {
+      position: relative;
+      height: 40px;
+      border-radius: 6px;
+      overflow: visible;
+      cursor: crosshair;
+    }
+
+    /* The actual coloured gradient bar */
+    .stop-bar-track {
+      position: absolute;
+      inset: 8px 12px;
+      border-radius: 4px;
+      pointer-events: none;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.4);
+    }
+
+    /* Individual stop markers */
+    .stop-marker {
+      position: absolute;
+      top: 0;
+      width: 22px;
+      height: 40px;
+      transform: translateX(-50%);
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .stop-marker:active {
+      cursor: grabbing;
+    }
+
+    .stop-marker-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid #fff;
+      box-shadow: 0 0 0 1.5px rgba(0,0,0,0.5), 0 2px 5px rgba(0,0,0,0.4);
+      margin-top: 4px;
+      transition: transform 0.1s;
+    }
+
+    .stop-marker.selected .stop-marker-pip {
+      transform: scale(1.3);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1.5px var(--accent), 0 2px 8px rgba(0,212,255,0.4);
+    }
+
+    .stop-marker-tick {
+      width: 2px;
+      height: 8px;
+      background: rgba(255,255,255,0.7);
+      border-radius: 1px;
+    }
+
+    /* ── Stop editor panel ───────────────────────────────────────────────── */
+    .stop-editor {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .stop-editor-title {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      min-width: 90px;
+    }
+
+    .stop-editor-field {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stop-editor-field label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .stop-editor-field input[type="color"] {
+      width: 44px;
+      height: 28px;
+      padding: 2px 3px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .stop-editor-field input[type="range"] {
+      width: 100px;
+      accent-color: var(--accent);
+    }
+
+    .stop-editor-field .val-display {
+      font-size: 0.78rem;
+      color: var(--text);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      min-width: 3ch;
+    }
+
+    .stop-remove-btn {
+      background: transparent;
+      border: 1px solid #ff4466;
+      color: #ff4466;
+      border-radius: 4px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .stop-remove-btn:hover {
+      background: #ff4466;
+      color: #fff;
+    }
+
+    .stop-remove-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+
+    .no-stop-selected {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ── Code output ─────────────────────────────────────────────────────── */
+    .code-section {
+      width: 100%;
+    }
+
+    .code-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .code-section-header span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .copy-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.7;
+      transition: opacity 0.2s;
+      cursor: pointer;
+    }
+
+    .copy-hint.copied {
+      color: #4cff9f;
+      opacity: 1;
+    }
+
+    .info-box {
+      cursor: pointer;
+      transition: border-color 0.15s;
+      color: var(--text);
+      line-height: 1.8;
+      user-select: none;
+    }
+
+    .info-box:hover {
+      border-color: var(--accent);
+    }
+
+    /* Syntax colours */
+    .tok-tag   { color: #ff79c6; }
+    .tok-attr  { color: var(--accent); }
+    .tok-eq    { color: var(--text-muted); }
+    .tok-val   { color: #f1fa8c; }
+    .tok-close { color: #ff79c6; }
+    .tok-comment { color: #666688; font-style: italic; }
+    .tok-indent { display: inline-block; width: 1.4em; }
+
+    /* ── Hint strip ──────────────────────────────────────────────────────── */
+    .hint-strip {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .hint-strip strong {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Gradient Studio</h1>
+      <p>Build linear and radial gradients with draggable control points and color stops.</p>
+    </div>
+
+    <!-- Top controls -->
+    <div class="demo-area">
+      <div class="top-controls" id="topControls">
+
+        <!-- Gradient type -->
+        <div class="control-group">
+          <label>Type</label>
+          <div class="btn-group" id="typeGroup">
+            <button class="active" data-type="linear">Linear</button>
+            <button data-type="radial">Radial</button>
+          </div>
+        </div>
+
+        <!-- Shape -->
+        <div class="control-group">
+          <label>Shape</label>
+          <div class="btn-group" id="shapeGroup">
+            <button class="active" data-shape="rect">Rect</button>
+            <button data-shape="circle">Circle</button>
+            <button data-shape="text">Text</button>
+            <button data-shape="star">Star</button>
+          </div>
+        </div>
+
+        <!-- spreadMethod -->
+        <div class="control-group">
+          <label>spreadMethod</label>
+          <select class="inline-select" id="spreadMethod">
+            <option value="pad">pad</option>
+            <option value="reflect">reflect</option>
+            <option value="repeat">repeat</option>
+          </select>
+        </div>
+
+        <!-- gradientUnits -->
+        <div class="control-group">
+          <label>gradientUnits</label>
+          <div class="btn-group" id="unitsGroup">
+            <button class="active" data-units="objectBoundingBox">objectBB</button>
+            <button data-units="userSpaceOnUse">userSpace</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Preview SVG stage -->
+    <div class="demo-area">
+      <div class="stage-wrapper">
+        <svg
+          id="previewSvg"
+          class="demo-svg"
+          viewBox="0 0 640 360"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-label="Gradient preview — drag the control handles to adjust"
+        >
+          <defs>
+            <linearGradient id="mainGradient"></linearGradient>
+          </defs>
+          <!-- Shape and handles rendered by JS -->
+        </svg>
+      </div>
+    </div>
+
+    <!-- Stop bar -->
+    <div class="demo-area stop-bar-section">
+      <div class="stop-bar-label">
+        <span>Color Stops</span>
+        <span class="stop-bar-hint">Click bar to add · Right-click marker to remove · Drag to reorder</span>
+      </div>
+      <div class="stop-bar-container" id="stopBarContainer">
+        <div class="stop-bar-track" id="stopBarTrack"></div>
+        <!-- stop markers injected by JS -->
+      </div>
+    </div>
+
+    <!-- Stop editor -->
+    <div class="demo-area">
+      <div class="stop-editor" id="stopEditor">
+        <span class="no-stop-selected">Click a stop marker to edit it</span>
+      </div>
+    </div>
+
+    <!-- Code output -->
+    <div class="demo-area code-section">
+      <div class="code-section-header">
+        <span>SVG markup</span>
+        <span class="copy-hint" id="copyHint">click to copy</span>
+      </div>
+      <div class="info-box" id="codeOutput" role="button" tabindex="0" aria-label="SVG gradient markup — click to copy"></div>
+    </div>
+
+    <p class="hint-strip" id="hintStrip">
+      <strong>linearGradient</strong> blends colors along a straight line between
+      <strong>(x1,y1)</strong> and <strong>(x2,y2)</strong>.
+    </p>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

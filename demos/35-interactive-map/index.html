@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Map — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Map stage ───────────────────────────────────────────────── */
+    .map-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #map-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: grab;
+      user-select: none;
+    }
+
+    #map-svg:active { cursor: grabbing; }
+
+    .region {
+      stroke: #0d0d1a;
+      stroke-width: 0.5;
+      transition: opacity 0.15s;
+      cursor: pointer;
+    }
+
+    .region:hover { opacity: 0.8; }
+    .region.selected { stroke: #fff; stroke-width: 1.5; }
+
+    /* ── Toolbar ─────────────────────────────────────────────────── */
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    .map-toolbar-left { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+    select.btn { padding-right: 1.5rem; }
+
+    /* ── Tooltip ─────────────────────────────────────────────────── */
+    #tooltip {
+      position: fixed;
+      background: rgba(22, 33, 62, 0.97);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      pointer-events: none;
+      display: none;
+      z-index: 1000;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      min-width: 160px;
+    }
+
+    #tooltip .tt-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+
+    #tooltip .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      color: var(--text-muted);
+    }
+
+    #tooltip .tt-row span:last-child { color: var(--text); }
+
+    /* ── Legend ──────────────────────────────────────────────────── */
+    .legend-panel {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .legend-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-gradient {
+      width: 140px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+    }
+
+    .legend-ticks {
+      display: flex;
+      justify-content: space-between;
+      width: 140px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ── Info box ─────────────────────────────────────────────────── */
+    .info-row {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .region-info {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      font-size: 0.82rem;
+      min-width: 200px;
+    }
+
+    .region-info .ri-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+
+    .region-info .ri-row {
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .region-info .ri-row strong { color: var(--text); }
+
+    .hint-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .hint-box strong { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Interactive Map</h1>
+      <p>Hover regions for details · Click to zoom · Drag to pan · Scroll to zoom</p>
+    </header>
+
+    <!-- Toolbar -->
+    <div class="demo-area">
+      <div class="map-toolbar">
+        <div class="map-toolbar-left">
+          <button class="btn" id="btn-zoom-in">+ Zoom In</button>
+          <button class="btn" id="btn-zoom-out">- Zoom Out</button>
+          <button class="btn" id="btn-reset">Reset View</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem">
+          <span style="font-size:0.78rem;color:var(--text-muted)">Color by:</span>
+          <select class="btn" id="color-by">
+            <option value="population">Population</option>
+            <option value="area">Area (km²)</option>
+            <option value="gdp">GDP (trillion $)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div class="demo-area map-panel">
+      <svg id="map-svg" viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+        <defs>
+          <linearGradient id="legend-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#16213e"/>
+            <stop offset="100%" stop-color="#00d4ff"/>
+          </linearGradient>
+        </defs>
+        <!-- Ocean background -->
+        <rect width="900" height="500" fill="#0a1628"/>
+        <!-- Region paths rendered by JS -->
+        <g id="regions-layer"></g>
+        <!-- Labels rendered by JS -->
+        <g id="labels-layer"></g>
+      </svg>
+    </div>
+
+    <!-- Legend + region info -->
+    <div class="demo-area info-row">
+      <div class="region-info" id="region-info">
+        <div class="ri-name">Hover a region</div>
+        <div class="ri-row" style="color:var(--text-muted);font-style:italic">
+          Click to zoom into that region
+        </div>
+      </div>
+
+      <div class="hint-box">
+        <strong>How SVG maps work:</strong><br>
+        Each region is a <code>&lt;path&gt;</code> element with a <code>d</code> attribute
+        containing coordinate data. Color is driven by <code>fill</code> computed from
+        a data value. The <code>viewBox</code> attribute is animated to implement zoom/pan
+        — no canvas or WebGL needed.
+      </div>
+    </div>
+
+    <!-- Color legend -->
+    <div class="demo-area">
+      <div class="legend-panel">
+        <span class="legend-label" id="legend-title">Population:</span>
+        <div>
+          <div class="legend-gradient" id="legend-bar"
+               style="background: linear-gradient(to right, #16213e, #00d4ff)"></div>
+          <div class="legend-ticks" id="legend-ticks">
+            <span id="legend-min">Low</span>
+            <span id="legend-mid">Mid</span>
+            <span id="legend-max">High</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tooltip (outside demo-container for fixed positioning) -->
+  <div id="tooltip">
+    <div class="tt-name" id="tt-name">Region</div>
+    <div class="tt-row"><span>Population:</span><span id="tt-pop"></span></div>
+    <div class="tt-row"><span>Area:</span><span id="tt-area"></span></div>
+    <div class="tt-row"><span>GDP:</span><span id="tt-gdp"></span></div>
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

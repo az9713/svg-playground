@@ -1,0 +1,1 @@
+{"id":"28-drag-drop-builder","title":"Drag & Drop Builder","category":"interactivity","difficulty":2,"tech":["vanilla"],"description":"Rearrange SVG elements by dragging — build compositions interactively.","svgElements":["rect","circle","polygon","text","g","use"],"svgAttributes":["transform","x","y","cursor"]}

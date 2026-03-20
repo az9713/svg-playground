@@ -1,0 +1,1 @@
+{"id":"35-interactive-map","title":"Interactive Map","category":"data-driven","difficulty":2,"tech":["vanilla"],"description":"SVG world map with hover regions, zoom, tooltips — geographic data visualization.","svgElements":["path","g","text","circle"],"svgAttributes":["d","fill","stroke","data-country","transform"]}

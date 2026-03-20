@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Displacement Warper — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 720px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* ── Preview ─────────────────────────────────────────────────── */
+    .preview-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .svg-wrap {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    #warp-svg {
+      width: 100%;
+      max-width: 500px;
+      height: 300px;
+    }
+
+    /* ── Presets toolbar ─────────────────────────────────────────── */
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .preset-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    /* ── Controls panel ──────────────────────────────────────────── */
+    .controls-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .ctrl-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .ctrl-section-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3rem;
+    }
+
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 100px 1fr 44px;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .ctrl-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ctrl-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .ctrl-val {
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    .ctrl-row select {
+      grid-column: 2 / 4;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .ctrl-row select:hover {
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .toggle-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .toggle-btn.on {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Code output ─────────────────────────────────────────────── */
+    .code-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    #filter-code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.74rem;
+      line-height: 1.6;
+      white-space: pre;
+      overflow-x: auto;
+      color: #c0c8e8;
+    }
+
+    .tok-tag   { color: #79b8ff; }
+    .tok-attr  { color: #b392f0; }
+    .tok-val   { color: #f6c90e; }
+    .tok-punct { color: #6e7681; }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Displacement Warper</h1>
+      <p>Distort SVG content with <code>feDisplacementMap</code> — warp text and shapes using turbulence noise.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- Left: Preview -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <section class="preview-panel">
+          <div class="panel-title">Preview</div>
+          <div class="svg-wrap">
+            <svg id="warp-svg" viewBox="0 0 500 300" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+              <defs>
+                <filter id="warp-filter" x="-20%" y="-20%" width="140%" height="140%">
+                  <feTurbulence id="ft" type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="2" result="noise"/>
+                  <feDisplacementMap id="fdm" in="SourceGraphic" in2="noise" scale="30"
+                    xChannelSelector="R" yChannelSelector="G"/>
+                </filter>
+              </defs>
+
+              <!-- Background -->
+              <rect width="500" height="300" fill="#0d0d1a"/>
+
+              <!-- Content to warp -->
+              <g id="warp-target" filter="url(#warp-filter)">
+                <!-- Large text -->
+                <text x="250" y="145" text-anchor="middle" dominant-baseline="middle"
+                      font-family="Arial Black, Arial, sans-serif"
+                      font-size="120" font-weight="900"
+                      fill="none"
+                      stroke="url(#grad-text)" stroke-width="2">SVG</text>
+
+                <!-- Decorative shapes -->
+                <circle cx="80"  cy="150" r="45" fill="#ff3355" opacity="0.7"/>
+                <circle cx="420" cy="150" r="45" fill="#3355ff" opacity="0.7"/>
+                <rect x="175" y="50" width="150" height="20" rx="4" fill="#44ffaa" opacity="0.6"/>
+                <rect x="175" y="230" width="150" height="20" rx="4" fill="#ff8844" opacity="0.6"/>
+              </g>
+
+              <defs>
+                <linearGradient id="grad-text" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%"   stop-color="#00d4ff"/>
+                  <stop offset="50%"  stop-color="#ff3399"/>
+                  <stop offset="100%" stop-color="#44ff88"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Presets -->
+          <div class="preset-bar">
+            <span class="preset-label">Presets:</span>
+            <button class="preset-btn active" data-preset="ripple">Ripple</button>
+            <button class="preset-btn" data-preset="melt">Melt</button>
+            <button class="preset-btn" data-preset="glitch">Glitch</button>
+            <button class="preset-btn" data-preset="wave">Wave</button>
+          </div>
+        </section>
+
+        <!-- Code -->
+        <section class="code-panel">
+          <div class="panel-title">Live Filter Code</div>
+          <div id="filter-code"></div>
+        </section>
+      </div>
+
+      <!-- Right: Controls -->
+      <section class="controls-panel">
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Displacement</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Scale</span>
+            <input type="range" id="scale" min="0" max="200" value="30" step="1">
+            <span class="ctrl-val" id="scale-val">30</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">X Channel</span>
+            <select id="x-channel">
+              <option value="R" selected>R (Red)</option>
+              <option value="G">G (Green)</option>
+              <option value="B">B (Blue)</option>
+              <option value="A">A (Alpha)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Y Channel</span>
+            <select id="y-channel">
+              <option value="R">R (Red)</option>
+              <option value="G" selected>G (Green)</option>
+              <option value="B">B (Blue)</option>
+              <option value="A">A (Alpha)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Turbulence Source</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Type</span>
+            <select id="turb-type">
+              <option value="fractalNoise" selected>fractalNoise</option>
+              <option value="turbulence">turbulence</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Base Freq X</span>
+            <input type="range" id="freq-x" min="1" max="100" value="15" step="1">
+            <span class="ctrl-val" id="freq-x-val">0.015</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Base Freq Y</span>
+            <input type="range" id="freq-y" min="1" max="100" value="15" step="1">
+            <span class="ctrl-val" id="freq-y-val">0.015</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Octaves</span>
+            <input type="range" id="octaves" min="1" max="8" value="3" step="1">
+            <span class="ctrl-val" id="octaves-val">3</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Seed</span>
+            <input type="range" id="seed" min="0" max="100" value="2" step="1">
+            <span class="ctrl-val" id="seed-val">2</span>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Animation</div>
+          <div class="toggle-row">
+            <span class="toggle-label">Animate turbulence</span>
+            <button class="toggle-btn" id="animate-btn">Off</button>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Speed</span>
+            <input type="range" id="anim-speed" min="1" max="20" value="5" step="1">
+            <span class="ctrl-val" id="anim-speed-val">5</span>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

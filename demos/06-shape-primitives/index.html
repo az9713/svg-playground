@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shape Primitives Lab — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* ── Tab bar ─────────────────────────────────────────────────────────── */
+    .tab-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 1.1rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      border-color: var(--shape-accent, var(--accent));
+      color: var(--shape-accent, var(--accent));
+      background: color-mix(in srgb, var(--shape-accent, var(--accent)) 12%, var(--bg-surface));
+    }
+
+    /* ── SVG stage ───────────────────────────────────────────────────────── */
+    .svg-stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      /* checkerboard to show transparency */
+      background-image:
+        linear-gradient(45deg, #ffffff08 25%, transparent 25%),
+        linear-gradient(-45deg, #ffffff08 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ffffff08 75%),
+        linear-gradient(-45deg, transparent 75%, #ffffff08 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0px;
+    }
+
+    .demo-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Controls grid ───────────────────────────────────────────────────── */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.85rem 1.25rem;
+      align-items: start;
+      justify-content: start;
+      width: 100%;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .control-row label .attr-name {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--shape-accent, var(--accent));
+      font-weight: 600;
+    }
+
+    .control-row label .attr-val {
+      color: var(--text);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.76rem;
+    }
+
+    .control-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--shape-accent, var(--accent));
+    }
+
+    .control-row input[type="color"] {
+      width: 100%;
+      height: 32px;
+      padding: 2px 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* ── Code output ─────────────────────────────────────────────────────── */
+    .code-section {
+      width: 100%;
+    }
+
+    .code-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .code-section-header span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .copy-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .copy-hint.copied {
+      color: #4cff9f;
+      opacity: 1;
+    }
+
+    .info-box {
+      cursor: pointer;
+      transition: border-color 0.15s;
+      color: var(--text);
+      line-height: 1.7;
+      user-select: none;
+    }
+
+    .info-box:hover {
+      border-color: var(--shape-accent, var(--accent));
+    }
+
+    /* syntax colours inside the code box */
+    .tok-tag   { color: #ff79c6; }
+    .tok-attr  { color: var(--shape-accent, var(--accent)); }
+    .tok-eq    { color: var(--text-muted); }
+    .tok-val   { color: #f1fa8c; }
+    .tok-close { color: #ff79c6; }
+
+    /* ── Hint strip ──────────────────────────────────────────────────────── */
+    .hint-strip {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .hint-strip strong {
+      color: var(--shape-accent, var(--accent));
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Shape Primitives Lab</h1>
+      <p>Pick a shape, drag the sliders, watch the SVG attributes update live.</p>
+    </div>
+
+    <!-- Tab bar (populated by JS) -->
+    <div class="tab-bar" id="tabBar" role="tablist" aria-label="Shape selector"></div>
+
+    <div class="demo-area">
+      <!-- SVG stage -->
+      <div class="svg-stage">
+        <svg
+          class="demo-svg"
+          id="mainSvg"
+          viewBox="0 0 600 340"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-label="Shape preview"
+        >
+          <!-- shape injected by JS -->
+        </svg>
+      </div>
+    </div>
+
+    <!-- Sliders (populated by JS) -->
+    <div class="demo-area">
+      <div class="controls" id="controls"></div>
+    </div>
+
+    <!-- Code output -->
+    <div class="demo-area code-section">
+      <div class="code-section-header">
+        <span>SVG markup</span>
+        <span class="copy-hint" id="copyHint">click to copy</span>
+      </div>
+      <div class="info-box" id="codeOutput" role="button" tabindex="0" aria-label="SVG markup — click to copy"></div>
+    </div>
+
+    <!-- Educational hint -->
+    <p class="hint-strip" id="hintStrip"></p>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

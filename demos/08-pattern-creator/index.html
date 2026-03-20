@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pattern Creator — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────── */
+    .demo-container {
+      align-items: stretch;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    /* ── Preview panel ───────────────────────────────────── */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .preview-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .preview-svg-wrap {
+      background: #111122;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      line-height: 0;
+    }
+
+    #preview-svg {
+      width: 100%;
+      display: block;
+    }
+
+    /* ── Tile editor ─────────────────────────────────────── */
+    .tile-editor-wrap {
+      background: #111122;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      line-height: 0;
+    }
+
+    #tile-svg {
+      width: 100%;
+      display: block;
+    }
+
+    /* ── Right sidebar ───────────────────────────────────── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    /* ── Control groups ──────────────────────────────────── */
+    .ctrl-group {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .ctrl-group-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+
+    /* ── Preset buttons ──────────────────────────────────── */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.78rem;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Slider rows ─────────────────────────────────────── */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .slider-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .slider-row .val {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      min-width: 2.5rem;
+      text-align: right;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    /* ── Color pickers ───────────────────────────────────── */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .color-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .color-row input[type="color"] {
+      width: 2rem;
+      height: 1.6rem;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    /* ── Toggle ──────────────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toggle-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.2rem 0.6rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .toggle-btn.on {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Code output ─────────────────────────────────────── */
+    .code-panel {
+      width: 100%;
+    }
+
+    .code-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .code-panel-head span {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.2rem 0.6rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.72rem;
+      transition: border-color 0.15s;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { border-color: #4ade80; color: #4ade80; }
+
+    #svg-code-output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--text-muted);
+      max-height: 180px;
+      overflow-y: auto;
+      tab-size: 2;
+    }
+
+    /* ── Bottom strip ────────────────────────────────────── */
+    .bottom-strip {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    /* ── Responsive collapse ─────────────────────────────── */
+    @media (max-width: 720px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Pattern Creator</h1>
+      <p>Design repeating SVG tile patterns with live controls.</p>
+    </div>
+
+    <div class="workspace">
+
+      <!-- Left: preview + tile editor -->
+      <div class="preview-panel">
+        <span class="preview-label">Pattern Preview</span>
+        <div class="preview-svg-wrap">
+          <!-- injected by JS -->
+          <svg id="preview-svg" class="demo-svg" viewBox="0 0 600 360"
+               xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="main-pattern" patternUnits="userSpaceOnUse"
+                       width="40" height="40" patternTransform="rotate(0)">
+              </pattern>
+            </defs>
+            <rect width="600" height="360" fill="url(#main-pattern)"/>
+          </svg>
+        </div>
+
+        <span class="preview-label">Single Tile (enlarged)</span>
+        <div class="tile-editor-wrap">
+          <svg id="tile-svg" viewBox="0 0 200 200"
+               xmlns="http://www.w3.org/2000/svg">
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right: controls sidebar -->
+      <div class="sidebar">
+
+        <!-- Presets -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Presets</div>
+          <div class="preset-grid">
+            <button class="preset-btn active" data-preset="dots">Dots</button>
+            <button class="preset-btn" data-preset="stripes">Stripes</button>
+            <button class="preset-btn" data-preset="checkerboard">Checker</button>
+            <button class="preset-btn" data-preset="zigzag">Zigzag</button>
+            <button class="preset-btn" data-preset="hexagons">Hexagons</button>
+            <button class="preset-btn" data-preset="crosshatch">Crosshatch</button>
+          </div>
+        </div>
+
+        <!-- Tile size & geometry -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Tile Geometry</div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="ctrl-tile-w">Tile width</label>
+              <span class="val" id="val-tile-w">40</span>
+            </div>
+            <input type="range" id="ctrl-tile-w" min="8" max="120" step="1" value="40">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="ctrl-tile-h">Tile height</label>
+              <span class="val" id="val-tile-h">40</span>
+            </div>
+            <input type="range" id="ctrl-tile-h" min="8" max="120" step="1" value="40">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="ctrl-gap">Gap</label>
+              <span class="val" id="val-gap">0</span>
+            </div>
+            <input type="range" id="ctrl-gap" min="0" max="30" step="1" value="0">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="ctrl-scale">Scale</label>
+              <span class="val" id="val-scale">1.0</span>
+            </div>
+            <input type="range" id="ctrl-scale" min="0.2" max="4" step="0.05" value="1">
+          </div>
+        </div>
+
+        <!-- Transform -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">patternTransform</div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="ctrl-rotation">Rotation</label>
+              <span class="val" id="val-rotation">0°</span>
+            </div>
+            <input type="range" id="ctrl-rotation" min="0" max="360" step="1" value="0">
+          </div>
+
+          <div class="toggle-row">
+            <label>patternUnits</label>
+            <button class="toggle-btn on" id="toggle-units">userSpaceOnUse</button>
+          </div>
+        </div>
+
+        <!-- Colors -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Colors</div>
+
+          <div class="color-row">
+            <label>Color 1</label>
+            <input type="color" id="ctrl-color1" value="#00d4ff">
+          </div>
+
+          <div class="color-row">
+            <label>Color 2</label>
+            <input type="color" id="ctrl-color2" value="#1a1a2e">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="ctrl-stroke-w">Stroke width</label>
+              <span class="val" id="val-stroke-w">2</span>
+            </div>
+            <input type="range" id="ctrl-stroke-w" min="0.5" max="12" step="0.5" value="2">
+          </div>
+        </div>
+
+      </div><!-- /.sidebar -->
+    </div><!-- /.workspace -->
+
+    <!-- SVG code output -->
+    <div class="bottom-strip">
+      <div class="code-panel">
+        <div class="code-panel-head">
+          <span>SVG Code</span>
+          <button class="copy-btn" id="copy-btn">Copy</button>
+        </div>
+        <pre id="svg-code-output"></pre>
+      </div>
+    </div>
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"id":"23-css-motion","title":"CSS Motion","category":"animation","difficulty":2,"tech":["vanilla"],"description":"Animate SVG with CSS — @keyframes, transitions, hover effects, and motion paths. No JavaScript needed.","svgElements":["circle","rect","path","g","line"],"svgAttributes":["class","style"]}

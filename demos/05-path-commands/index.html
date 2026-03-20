@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Path Builder — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 960px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Toolbar ─────────────────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .toolbar-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* ── Mode buttons ────────────────────────────────────────── */
+    .mode-btn {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.9rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      letter-spacing: 0.03em;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--mode-color, var(--accent));
+      color: var(--mode-color, var(--accent));
+    }
+
+    .mode-btn.active {
+      border-color: var(--mode-color, var(--accent));
+      color: var(--mode-color, var(--accent));
+      background: color-mix(in srgb, var(--mode-color, var(--accent)) 14%, var(--bg-surface));
+    }
+
+    .mode-btn[data-mode="L"] { --mode-color: #74c0fc; }
+    .mode-btn[data-mode="Q"] { --mode-color: #69db7c; }
+    .mode-btn[data-mode="C"] { --mode-color: #da77f2; }
+    .mode-btn[data-mode="A"] { --mode-color: #ffa94d; }
+
+    /* ── Action buttons ──────────────────────────────────────── */
+    .action-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.35rem 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .action-btn.danger:hover {
+      border-color: #ff6b6b;
+      color: #ff6b6b;
+    }
+
+    /* ── Fill/Stroke controls ────────────────────────────────── */
+    .color-control {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .color-control label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .color-control input[type="color"] {
+      width: 32px;
+      height: 26px;
+      padding: 2px 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .color-control input[type="range"] {
+      width: 80px;
+      accent-color: var(--accent);
+    }
+
+    .color-control .val-badge {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--text);
+      min-width: 2.5ch;
+    }
+
+    .fill-toggle {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.65rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.76rem;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .fill-toggle.on {
+      background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── Arc options panel ───────────────────────────────────── */
+    .arc-panel {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.75rem 1rem;
+      width: 100%;
+    }
+
+    .arc-panel.visible {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .arc-panel .arc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #ffa94d;
+      width: 100%;
+    }
+
+    .arc-control {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .arc-control label {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .arc-control input[type="range"] {
+      width: 90px;
+      accent-color: #ffa94d;
+    }
+
+    .arc-control .arc-val {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--text);
+      min-width: 3ch;
+    }
+
+    .arc-flag-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.65rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.76rem;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .arc-flag-btn.on {
+      background: color-mix(in srgb, #ffa94d 18%, var(--bg));
+      border-color: #ffa94d;
+      color: #ffa94d;
+    }
+
+    /* ── SVG canvas ──────────────────────────────────────────── */
+    .canvas-wrap {
+      background: #08080f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    #path-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+
+    /* ── Coordinate readout ──────────────────────────────────── */
+    .coord-strip {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.45rem 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.78rem;
+    }
+
+    .coord-strip .coord-xy {
+      color: var(--accent);
+    }
+
+    .coord-strip .coord-mode {
+      color: var(--text-muted);
+    }
+
+    .coord-strip .coord-hint {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      margin-left: auto;
+    }
+
+    /* ── Code output ─────────────────────────────────────────── */
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .code-header-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .copy-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.7;
+      cursor: pointer;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .copy-hint:hover { opacity: 1; }
+
+    .copy-hint.copied {
+      color: #4cff9f;
+      opacity: 1;
+    }
+
+    #code-output {
+      cursor: pointer;
+      line-height: 1.8;
+      min-height: 3rem;
+      transition: border-color 0.15s;
+      color: var(--text);
+    }
+
+    #code-output:hover {
+      border-color: var(--accent);
+    }
+
+    #code-output:empty::after {
+      content: 'Click on the canvas above to start drawing a path…';
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ── Syntax color tokens ─────────────────────────────────── */
+    /* M command — move-to */
+    .tok-M  { color: #ff6b6b; font-weight: 700; }
+    /* L command — line-to */
+    .tok-L  { color: #74c0fc; font-weight: 700; }
+    /* Q command — quadratic bezier */
+    .tok-Q  { color: #69db7c; font-weight: 700; }
+    /* C command — cubic bezier */
+    .tok-C  { color: #da77f2; font-weight: 700; }
+    /* A command — arc */
+    .tok-A  { color: #ffa94d; font-weight: 700; }
+    /* Z command — close path */
+    .tok-Z  { color: #ffe066; font-weight: 700; }
+    /* Numeric coordinates */
+    .tok-num { color: #e0e0e0; }
+    /* Flags (0/1 in arc) */
+    .tok-flag { color: #ff9ff3; }
+    /* Punctuation / spaces */
+    .tok-sep { color: #555577; }
+
+    /* ── Legend strip ────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.2rem;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem 0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.76rem;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* ── SVG overlay elements ────────────────────────────────── */
+
+    /* Points rendered by JS — anchor circles */
+    .pt-anchor {
+      cursor: move;
+      transition: r 0.1s;
+    }
+
+    /* Control points — diamonds via transform */
+    .pt-control {
+      cursor: move;
+      transition: r 0.1s;
+    }
+
+    /* Dashed control-point tie lines */
+    .cp-line {
+      pointer-events: none;
+    }
+
+    /* Ghost preview line (follows cursor before commit) */
+    #preview-path {
+      pointer-events: none;
+    }
+
+    /* Close-path hint ring shown near first point */
+    #close-hint {
+      pointer-events: none;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      .toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .arc-control input[type="range"] {
+        width: 70px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Interactive Path Builder</h1>
+      <p>Click the canvas to place points — watch M / L / C / Q / A syntax build in real time.</p>
+    </div>
+
+    <!-- ── Toolbar ─────────────────────────────────────────── -->
+    <div class="demo-area" style="padding: 0.85rem 1rem;">
+      <div class="toolbar">
+
+        <!-- Mode buttons -->
+        <div class="toolbar-group">
+          <span class="toolbar-label">Command</span>
+          <button class="mode-btn active" data-mode="L" title="Line To: draws straight lines between points">L &mdash; Line</button>
+          <button class="mode-btn" data-mode="Q" title="Quadratic Bezier: one control point shapes the curve">Q &mdash; Quad</button>
+          <button class="mode-btn" data-mode="C" title="Cubic Bezier: two control points for full curve control">C &mdash; Cubic</button>
+          <button class="mode-btn" data-mode="A" title="Arc: elliptical arc segment between two points">A &mdash; Arc</button>
+        </div>
+
+        <!-- Stroke/fill controls -->
+        <div class="toolbar-group">
+          <span class="toolbar-label">Style</span>
+          <div class="color-control">
+            <label for="stroke-color">stroke</label>
+            <input type="color" id="stroke-color" value="#00d4ff">
+          </div>
+          <div class="color-control">
+            <label for="stroke-width">width</label>
+            <input type="range" id="stroke-width" min="0.5" max="12" step="0.5" value="2.5">
+            <span class="val-badge" id="stroke-width-val">2.5</span>
+          </div>
+          <button class="fill-toggle" id="fill-toggle" title="Toggle fill on/off">fill: off</button>
+          <div class="color-control" id="fill-color-wrap" style="display:none">
+            <input type="color" id="fill-color" value="#00d4ff">
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="toolbar-group">
+          <button class="action-btn" id="close-path-btn" title="Append Z to close the path back to the start">Close (Z)</button>
+          <button class="action-btn" id="undo-btn" title="Remove last point or segment (Ctrl+Z)">Undo</button>
+          <button class="action-btn danger" id="clear-btn" title="Clear all points and start over">Clear</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Arc options (visible only in A mode) ────────────── -->
+    <div class="arc-panel" id="arc-panel">
+      <div class="arc-title">A command parameters</div>
+
+      <div class="arc-control">
+        <label>rx</label>
+        <input type="range" id="arc-rx" min="5" max="300" step="1" value="80">
+        <span class="arc-val" id="arc-rx-val">80</span>
+      </div>
+
+      <div class="arc-control">
+        <label>ry</label>
+        <input type="range" id="arc-ry" min="5" max="300" step="1" value="80">
+        <span class="arc-val" id="arc-ry-val">80</span>
+      </div>
+
+      <div class="arc-control">
+        <label>x-rotation</label>
+        <input type="range" id="arc-rot" min="0" max="360" step="1" value="0">
+        <span class="arc-val" id="arc-rot-val">0</span>
+      </div>
+
+      <div class="arc-control">
+        <label>large-arc</label>
+        <button class="arc-flag-btn" id="arc-large" data-value="0">0</button>
+      </div>
+
+      <div class="arc-control">
+        <label>sweep</label>
+        <button class="arc-flag-btn" id="arc-sweep" data-value="0">0</button>
+      </div>
+    </div>
+
+    <!-- ── Canvas ──────────────────────────────────────────── -->
+    <div class="canvas-wrap">
+      <!--
+        SVG canvas: 800 × 500 viewBox.
+        Layers (bottom to top):
+          1. #grid-layer     — subtle dot grid for visual reference
+          2. #path-layer     — the user's path being drawn
+          3. #overlay-layer  — control-point tie lines
+          4. #preview-layer  — ghost preview line
+          5. #point-layer    — draggable anchor and control-point circles
+          6. #label-layer    — coordinate labels near each point
+      -->
+      <svg
+        id="path-svg"
+        class="demo-svg"
+        viewBox="0 0 800 500"
+        xmlns="http://www.w3.org/2000/svg"
+        tabindex="0"
+        aria-label="Path builder canvas — click to add points"
+      >
+        <!-- ── Grid ───────────────────────────────────────────── -->
+        <g id="grid-layer" pointer-events="none">
+          <!-- Dot grid at 40px intervals, subtle -->
+          <defs>
+            <pattern id="dot-grid" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+              <circle cx="0" cy="0" r="0.8" fill="#1e1e3a"/>
+              <circle cx="40" cy="0" r="0.8" fill="#1e1e3a"/>
+              <circle cx="0" cy="40" r="0.8" fill="#1e1e3a"/>
+              <circle cx="40" cy="40" r="0.8" fill="#1e1e3a"/>
+            </pattern>
+          </defs>
+          <rect width="800" height="500" fill="url(#dot-grid)"/>
+
+          <!-- Axis lines through center -->
+          <line x1="400" y1="0" x2="400" y2="500" stroke="#1a1a30" stroke-width="1"/>
+          <line x1="0" y1="250" x2="800" y2="250" stroke="#1a1a30" stroke-width="1"/>
+        </g>
+
+        <!-- ── The user's path ────────────────────────────────── -->
+        <g id="path-layer" pointer-events="none">
+          <path
+            id="user-path"
+            d=""
+            fill="none"
+            stroke="#00d4ff"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </g>
+
+        <!-- ── Control-point tie lines ────────────────────────── -->
+        <g id="overlay-layer" pointer-events="none"></g>
+
+        <!-- ── Ghost preview ─────────────────────────────────── -->
+        <g id="preview-layer" pointer-events="none">
+          <path
+            id="preview-path"
+            d=""
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="1"
+            stroke-dasharray="5 4"
+            opacity="0.3"
+          />
+          <!-- Close-path hint ring near first anchor -->
+          <circle id="close-hint" cx="-100" cy="-100" r="14"
+                  fill="none" stroke="#ffe066" stroke-width="1.5"
+                  stroke-dasharray="3 3" opacity="0"/>
+        </g>
+
+        <!-- ── Draggable point markers ────────────────────────── -->
+        <g id="point-layer"></g>
+
+        <!-- ── Coordinate labels ─────────────────────────────── -->
+        <g id="label-layer" pointer-events="none"></g>
+
+      </svg>
+    </div>
+
+    <!-- ── Coordinate readout ─────────────────────────────── -->
+    <div class="coord-strip">
+      <span class="coord-mode" id="coord-mode">Mode: <strong>L</strong></span>
+      <span class="coord-xy" id="coord-xy">x: — &nbsp; y: —</span>
+      <span class="coord-hint" id="coord-hint">Click to place first point (M)</span>
+    </div>
+
+    <!-- ── Code output ────────────────────────────────────── -->
+    <div class="demo-area">
+      <div class="code-header">
+        <span class="code-header-title">d attribute &mdash; path data</span>
+        <span class="copy-hint" id="copy-hint">click to copy</span>
+      </div>
+      <div class="info-box" id="code-output"
+           role="button" tabindex="0"
+           aria-label="SVG path d attribute — click to copy">
+      </div>
+    </div>
+
+    <!-- ── Color legend ───────────────────────────────────── -->
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:#ff6b6b"></div>
+        <span class="tok-M">M</span>
+        <span style="color:var(--text-muted);font-size:0.72rem">move-to</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:#74c0fc"></div>
+        <span class="tok-L">L</span>
+        <span style="color:var(--text-muted);font-size:0.72rem">line-to</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:#69db7c"></div>
+        <span class="tok-Q">Q</span>
+        <span style="color:var(--text-muted);font-size:0.72rem">quadratic bezier</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:#da77f2"></div>
+        <span class="tok-C">C</span>
+        <span style="color:var(--text-muted);font-size:0.72rem">cubic bezier</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:#ffa94d"></div>
+        <span class="tok-A">A</span>
+        <span style="color:var(--text-muted);font-size:0.72rem">arc</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:#ffe066"></div>
+        <span class="tok-Z">Z</span>
+        <span style="color:var(--text-muted);font-size:0.72rem">close path</span>
+      </div>
+    </div>
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

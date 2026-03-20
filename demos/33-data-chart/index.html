@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data → Chart — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.25rem;
+      width: 100%;
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Chart area ──────────────────────────────────────────── */
+    .chart-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .chart-tab {
+      flex: 1;
+      padding: 0.55rem 0.5rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.15s, background 0.15s;
+      border-right: 1px solid var(--border);
+    }
+
+    .chart-tab:last-child { border-right: none; }
+
+    .chart-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+
+    .chart-tab.active {
+      color: var(--accent);
+      background: var(--bg-surface);
+      border-bottom: 2px solid var(--accent);
+      margin-bottom: -1px;
+    }
+
+    .chart-svg-wrap {
+      padding: 1rem 1rem 0.5rem;
+      flex: 1;
+    }
+
+    #chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Controls column ─────────────────────────────────────── */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* JSON textarea */
+    #json-input {
+      width: 100%;
+      min-height: 160px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      padding: 0.6rem 0.75rem;
+      resize: vertical;
+      transition: border-color 0.2s;
+      box-sizing: border-box;
+    }
+
+    #json-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    #json-input.error { border-color: #ff4d6d; }
+
+    .json-error {
+      font-size: 0.72rem;
+      color: #ff4d6d;
+      min-height: 1.1em;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    /* Preset buttons */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.65rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+
+    .btn.btn-accent {
+      background: rgba(0, 212, 255, 0.12);
+      border-color: rgba(0, 212, 255, 0.4);
+      color: var(--accent);
+    }
+
+    .btn.btn-accent:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    /* Palette swatches */
+    .palette-swatches {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .palette-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .palette-btn:hover { transform: scale(1.15); }
+    .palette-btn.active { border-color: #fff; transform: scale(1.15); }
+
+    /* Toggle checkboxes */
+    .toggles-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem 0.75rem;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    /* SVG source output */
+    .source-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+    }
+
+    .source-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .source-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    #source-output {
+      background: var(--bg);
+      border: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      padding: 0.75rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: pre;
+      overflow-x: auto;
+      max-height: 180px;
+      overflow-y: auto;
+      width: 100%;
+      box-sizing: border-box;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Data &rarr; Chart</h1>
+      <p>Feed JSON data, get live SVG visualizations &mdash; bar, line, pie, and scatter charts built from scratch.</p>
+    </div>
+
+    <!-- Main two-column grid -->
+    <div class="main-grid">
+
+      <!-- Left: chart canvas -->
+      <div class="chart-panel">
+        <div class="chart-tabs" id="chart-tabs">
+          <button class="chart-tab active" data-type="bar">Bar</button>
+          <button class="chart-tab" data-type="line">Line</button>
+          <button class="chart-tab" data-type="pie">Pie</button>
+          <button class="chart-tab" data-type="scatter">Scatter</button>
+        </div>
+        <div class="chart-svg-wrap">
+          <svg
+            id="chart-svg"
+            class="demo-svg"
+            viewBox="0 0 800 500"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-label="Data chart"
+          >
+            <defs id="chart-defs"></defs>
+            <g id="chart-root"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right: controls -->
+      <div class="controls-column">
+
+        <!-- Data input -->
+        <div class="panel">
+          <div class="panel-title">JSON Data</div>
+          <textarea id="json-input" spellcheck="false"></textarea>
+          <div class="json-error" id="json-error"></div>
+          <button class="btn btn-accent" id="btn-apply">Apply Data</button>
+          <div class="preset-row" id="preset-row">
+            <button class="btn" data-preset="monthly">Monthly Sales</button>
+            <button class="btn" data-preset="temperature">Temperature</button>
+            <button class="btn" data-preset="market">Market Share</button>
+            <button class="btn" data-preset="random">Random</button>
+          </div>
+        </div>
+
+        <!-- Palette -->
+        <div class="panel">
+          <div class="panel-title">Color Palette</div>
+          <div class="palette-swatches" id="palette-swatches"></div>
+        </div>
+
+        <!-- Display toggles -->
+        <div class="panel">
+          <div class="panel-title">Display Options</div>
+          <div class="toggles-grid">
+            <label class="toggle-label">
+              <input type="checkbox" id="tog-axes" checked> Axes
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="tog-grid" checked> Grid
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="tog-labels" checked> Labels
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="tog-values" checked> Values
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="tog-area"> Area Fill
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="tog-anim" checked> Animate
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SVG source output -->
+    <div class="source-wrap">
+      <div class="source-header">
+        <span class="source-title">Live SVG Source</span>
+        <button class="btn" id="btn-copy-svg">Copy</button>
+      </div>
+      <pre id="source-output"></pre>
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

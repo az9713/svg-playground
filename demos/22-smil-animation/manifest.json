@@ -1,0 +1,10 @@
+{
+  "id": "22-smil-animation",
+  "title": "SMIL Animator",
+  "category": "animation",
+  "difficulty": 2,
+  "tech": ["vanilla"],
+  "description": "Declarative SVG animation with SMIL — no JavaScript required. Animate attributes, transforms, motion paths, and more.",
+  "svgElements": ["animate", "animateTransform", "animateMotion", "set"],
+  "svgAttributes": ["attributeName", "from", "to", "dur", "repeatCount", "values", "keyTimes", "calcMode"]
+}

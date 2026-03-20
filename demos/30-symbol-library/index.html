@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Symbol Library — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 700px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* ── Panel base ──────────────────────────────────────────────── */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Symbol picker grid ──────────────────────────────────────── */
+    .symbol-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .symbol-tile {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.5rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+      user-select: none;
+    }
+
+    .symbol-tile:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(0,212,255,0.18);
+    }
+
+    .symbol-tile.active {
+      border-color: var(--accent);
+      background: rgba(0,212,255,0.07);
+    }
+
+    .symbol-tile svg {
+      width: 40px;
+      height: 40px;
+      overflow: visible;
+    }
+
+    .symbol-tile-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ── Stamp options ───────────────────────────────────────────── */
+    .stamp-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .opt-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .opt-row label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      min-width: 50px;
+    }
+
+    .opt-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .opt-row .val {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', monospace;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .color-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .color-dot:hover { transform: scale(1.2); }
+    .color-dot.active { border-color: white; }
+
+    .stamp-btn {
+      background: rgba(0,212,255,0.12);
+      border: 1px solid rgba(0,212,255,0.5);
+      border-radius: 6px;
+      padding: 0.5rem;
+      color: var(--accent);
+      font-size: 0.82rem;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.18s, border-color 0.18s;
+    }
+
+    .stamp-btn:hover {
+      background: rgba(0,212,255,0.22);
+    }
+
+    /* ── Canvas area ─────────────────────────────────────────────── */
+    .canvas-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .canvas-wrap {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 340px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #canvas-svg {
+      width: 100%;
+      height: 340px;
+      display: block;
+    }
+
+    /* ── Counter bar ─────────────────────────────────────────────── */
+    .counter-bar {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.65rem 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .counter-item {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+
+    .counter-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: 'Cascadia Code', monospace;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .counter-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .counter-sep {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+    }
+
+    .efficiency-note {
+      margin-left: auto;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', monospace;
+    }
+
+    /* ── Edit symbol panel ───────────────────────────────────────── */
+    .edit-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .edit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .edit-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .edit-highlight {
+      color: #f6c90e;
+      background: rgba(246,201,14,0.12);
+      border: 1px solid rgba(246,201,14,0.3);
+      border-radius: 4px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      cursor: default;
+    }
+
+    .edit-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .edit-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.35rem 0.8rem;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s;
+    }
+
+    .edit-btn:hover {
+      border-color: #f6c90e;
+      color: #f6c90e;
+    }
+
+    .edit-btn.active {
+      border-color: #f6c90e;
+      color: #f6c90e;
+      background: rgba(246,201,14,0.08);
+    }
+
+    .edit-note {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .edit-note strong {
+      color: #f6c90e;
+    }
+
+    /* ── DOM view ────────────────────────────────────────────────── */
+    .dom-view {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6rem 0.8rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.68rem;
+      color: #c0c8e8;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .dom-tag  { color: #82aaff; }
+    .dom-attr { color: #c792ea; }
+    .dom-val  { color: #c3e88d; }
+    .dom-cm   { color: #546e7a; }
+
+    /* ── Controls strip ──────────────────────────────────────────── */
+    .controls-strip {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.35rem 0.8rem;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .ctrl-btn.danger:hover {
+      border-color: #ff4477;
+      color: #ff4477;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Symbol Library</h1>
+      <p>Define a symbol once in <code>&lt;defs&gt;</code>, then instantiate it anywhere with <code>&lt;use&gt;</code>. One definition, unlimited lightweight references — SVG's built-in component system.</p>
+    </header>
+
+    <!-- Hidden SVG holding symbol definitions -->
+    <svg id="defs-svg" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true"
+         xmlns="http://www.w3.org/2000/svg">
+      <defs>
+
+        <symbol id="icon-home" viewBox="0 0 24 24">
+          <path d="M3,12 L12,3 L21,12 L21,21 L15,21 L15,15 L9,15 L9,21 L3,21 Z"
+                fill="currentColor" stroke="currentColor" stroke-width="0.5"
+                stroke-linejoin="round"/>
+        </symbol>
+
+        <symbol id="icon-star" viewBox="0 0 24 24">
+          <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.8 5.8,21 7,14.1 2,9.3 8.9,8.3"
+                   fill="currentColor" stroke="currentColor" stroke-width="0.5"
+                   stroke-linejoin="round"/>
+        </symbol>
+
+        <symbol id="icon-heart" viewBox="0 0 24 24">
+          <path d="M20.84,4.61 C20.3,4.09 19.6,3.73 18.85,3.57 C18.1,3.41 17.33,3.46 16.61,3.71 C15.89,3.96 15.25,4.4 14.76,5 L12,8 L9.24,5 C8.75,4.4 8.11,3.96 7.39,3.71 C6.67,3.46 5.9,3.41 5.15,3.57 C4.4,3.73 3.7,4.09 3.16,4.61 C1.68,6.02 1.48,8.28 2.69,9.93 L12,21 L21.31,9.93 C22.52,8.28 22.32,6.02 20.84,4.61 Z"
+                fill="currentColor" stroke="currentColor" stroke-width="0.3"/>
+        </symbol>
+
+        <symbol id="icon-arrow" viewBox="0 0 24 24">
+          <path d="M5,12 L19,12 M13,6 L19,12 L13,18"
+                fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </symbol>
+
+        <symbol id="icon-check" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M7,12 L10.5,15.5 L17,8.5"
+                fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </symbol>
+
+        <symbol id="icon-settings" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          <path d="M12,2 L13.5,5.5 C14.5,5.7 15.4,6.1 16.2,6.7 L19.8,5.8 L21.8,9.2 L19.1,11.5 C19.1,11.7 19.1,11.9 19.1,12 C19.1,12.1 19.1,12.3 19.1,12.5 L21.8,14.8 L19.8,18.2 L16.2,17.3 C15.4,17.9 14.5,18.3 13.5,18.5 L12,22 L10.5,18.5 C9.5,18.3 8.6,17.9 7.8,17.3 L4.2,18.2 L2.2,14.8 L4.9,12.5 C4.9,12.3 4.9,12.1 4.9,12 C4.9,11.9 4.9,11.7 4.9,11.5 L2.2,9.2 L4.2,5.8 L7.8,6.7 C8.6,6.1 9.5,5.7 10.5,5.5 Z"
+                fill="currentColor" opacity="0.5"/>
+        </symbol>
+
+      </defs>
+    </svg>
+
+    <!-- Counter bar -->
+    <div class="counter-bar">
+      <div class="counter-item">
+        <span class="counter-num" id="count-defs">6</span>
+        <span class="counter-label">symbols defined</span>
+      </div>
+      <div class="counter-sep"></div>
+      <div class="counter-item">
+        <span class="counter-num" id="count-instances">0</span>
+        <span class="counter-label">instances on canvas</span>
+      </div>
+      <div class="counter-sep"></div>
+      <div class="counter-item">
+        <span class="counter-num" id="count-savings">0%</span>
+        <span class="counter-label">DOM node savings</span>
+      </div>
+      <div class="efficiency-note" id="efficiency-note">Add instances to see savings</div>
+    </div>
+
+    <div class="workspace">
+
+      <!-- Left: symbol picker + stamp options -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+        <div class="panel">
+          <div class="panel-title">Symbol Library</div>
+          <div class="symbol-grid" id="symbol-grid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Stamp Options</div>
+          <div class="stamp-opts">
+            <div class="opt-row">
+              <label>Size</label>
+              <input type="range" id="stamp-size" min="16" max="96" value="40">
+              <span class="val" id="stamp-size-val">40</span>
+            </div>
+            <div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.35rem;">Color</div>
+              <div class="color-row" id="stamp-colors"></div>
+            </div>
+          </div>
+          <button class="stamp-btn" id="btn-stamp">Stamp Selected Icon</button>
+        </div>
+
+      </div>
+
+      <!-- Right: canvas + edit + DOM view -->
+      <div class="canvas-col">
+
+        <div class="canvas-wrap">
+          <svg id="canvas-svg" viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+            <defs id="canvas-defs">
+              <!-- Symbol copies pasted here via JS for serialization -->
+            </defs>
+            <g id="instances-layer"></g>
+          </svg>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+                      font-size:0.8rem;color:var(--text-muted);text-align:center;pointer-events:none;"
+               id="canvas-hint">
+            Select an icon and click "Stamp"<br>or click here to place at center
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <button class="ctrl-btn" id="btn-scatter">Scatter 10 Random</button>
+          <button class="ctrl-btn" id="btn-clear" >Clear Canvas</button>
+          <button class="ctrl-btn" id="btn-animate-toggle">Animate Instances</button>
+        </div>
+
+        <!-- Edit symbol definition -->
+        <div class="edit-panel">
+          <div class="edit-header">
+            <span class="edit-title">Edit Symbol Definition</span>
+            <span class="edit-highlight">Changes all instances simultaneously</span>
+          </div>
+          <p class="edit-note">
+            Each button mutates the <strong>&lt;symbol&gt;</strong> element in <code>&lt;defs&gt;</code>.
+            Because all <strong>&lt;use&gt;</strong> elements reference the same definition,
+            every instance updates instantly — no loop needed.
+          </p>
+          <div class="edit-btn-row" id="edit-btn-row">
+            <!-- Populated by JS per symbol -->
+          </div>
+        </div>
+
+        <!-- DOM view -->
+        <div class="panel">
+          <div class="panel-title">DOM Structure</div>
+          <div class="dom-view" id="dom-view"><!-- updated by JS --></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

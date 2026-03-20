@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skin Editor — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    .editor-workspace {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    /* ── Left column: variable controls ─────────────────────────────────── */
+    .vars-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    /* ── Right column: preview + pattern + export ───────────────────────── */
+    .preview-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    /* ── Ctrl group card ─────────────────────────────────────────────────── */
+    .ctrl-group {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .ctrl-group-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Variable rows ───────────────────────────────────────────────────── */
+    .var-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .var-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .var-row input[type="color"] {
+      width: 2.2rem;
+      height: 1.8rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px;
+      background: var(--bg);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .var-row input[type="number"] {
+      width: 5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.78rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .var-row input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .var-row input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .var-row input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .color-hex {
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text-muted);
+      min-width: 4.5rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Preset buttons ───────────────────────────────────────────────────── */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.78rem;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Pattern type selector ───────────────────────────────────────────── */
+    .pattern-type-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .pattern-type-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      text-align: center;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .pattern-type-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .pattern-type-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── Slider rows ─────────────────────────────────────────────────────── */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .slider-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .slider-row .val {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      min-width: 3rem;
+      text-align: right;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    /* ── Color + opacity row for pattern ─────────────────────────────────── */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .color-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .color-row input[type="color"] {
+      width: 2.2rem;
+      height: 1.8rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    /* ── Mini UI preview ─────────────────────────────────────────────────── */
+    .preview-wrap {
+      position: relative;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    #uiPreviewSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Action buttons ──────────────────────────────────────────────────── */
+    .action-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.45rem 1rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: border-color 0.15s, background 0.15s;
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .action-btn.primary {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .action-btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--bg);
+    }
+
+    .action-btn.success {
+      background: #22c55e;
+      color: #0a1a0a;
+      border-color: #22c55e;
+    }
+
+    /* ── Export code output ──────────────────────────────────────────────── */
+    .export-section {
+      width: 100%;
+    }
+
+    .export-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .export-head span {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.2rem 0.6rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.72rem;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { border-color: #22c55e; color: #22c55e; }
+
+    #exportOutput {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--text-muted);
+      max-height: 200px;
+      overflow-y: auto;
+      tab-size: 2;
+      line-height: 1.6;
+    }
+
+    /* Syntax highlights in export output */
+    #exportOutput .tok-tag   { color: #ff79c6; }
+    #exportOutput .tok-attr  { color: var(--accent); }
+    #exportOutput .tok-val   { color: #f1fa8c; }
+    #exportOutput .tok-comment { color: #666688; font-style: italic; }
+
+    /* ── Status bar ──────────────────────────────────────────────────────── */
+    .status-bar {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 0.4rem;
+      font-style: italic;
+      transition: color 0.3s;
+    }
+
+    .status-bar.active {
+      color: var(--accent);
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 800px) {
+      .editor-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Skin Editor</h1>
+      <p>Edit the playground's own CSS variables live — then export or apply to the shell.</p>
+    </div>
+
+    <div class="editor-workspace">
+
+      <!-- Left column: variable controls -->
+      <div class="vars-column">
+
+        <!-- Presets -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Presets</div>
+          <div class="preset-grid">
+            <button class="preset-btn active" data-preset="default">Default Dark</button>
+            <button class="preset-btn" data-preset="midnight">Midnight</button>
+            <button class="preset-btn" data-preset="forest">Forest</button>
+            <button class="preset-btn" data-preset="light">Light</button>
+            <button class="preset-btn" data-preset="candy">Candy</button>
+            <button class="preset-btn" data-preset="terminal">Terminal</button>
+          </div>
+        </div>
+
+        <!-- Color variables -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Color Variables</div>
+
+          <div class="var-row">
+            <label for="var-bg">--bg</label>
+            <input type="color" id="var-bg" data-var="--bg">
+            <span class="color-hex" id="hex-bg">#1a1a2e</span>
+          </div>
+
+          <div class="var-row">
+            <label for="var-bg-surface">--bg-surface</label>
+            <input type="color" id="var-bg-surface" data-var="--bg-surface">
+            <span class="color-hex" id="hex-bg-surface">#16213e</span>
+          </div>
+
+          <div class="var-row">
+            <label for="var-text">--text</label>
+            <input type="color" id="var-text" data-var="--text">
+            <span class="color-hex" id="hex-text">#e0e0e0</span>
+          </div>
+
+          <div class="var-row">
+            <label for="var-text-muted">--text-muted</label>
+            <input type="color" id="var-text-muted" data-var="--text-muted">
+            <span class="color-hex" id="hex-text-muted">#8888aa</span>
+          </div>
+
+          <div class="var-row">
+            <label for="var-accent">--accent</label>
+            <input type="color" id="var-accent" data-var="--accent">
+            <span class="color-hex" id="hex-accent">#00d4ff</span>
+          </div>
+
+          <div class="var-row">
+            <label for="var-accent-hover">--accent-hover</label>
+            <input type="color" id="var-accent-hover" data-var="--accent-hover">
+            <span class="color-hex" id="hex-accent-hover">#00b8e6</span>
+          </div>
+
+          <div class="var-row">
+            <label for="var-border">--border</label>
+            <input type="color" id="var-border" data-var="--border">
+            <span class="color-hex" id="hex-border">#2a2a4a</span>
+          </div>
+        </div>
+
+        <!-- Dimension variables -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Dimension Variables</div>
+
+          <div class="var-row">
+            <label for="var-radius">--radius (px)</label>
+            <input type="number" id="var-radius" data-var="--radius" data-unit="px"
+                   min="0" max="24" step="1" value="8">
+          </div>
+        </div>
+
+        <!-- Shadow variable -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Shadow Variable</div>
+
+          <div class="var-row" style="flex-direction: column; align-items: stretch; gap: 0.35rem;">
+            <label for="var-shadow" style="font-size:0.78rem;color:var(--text-muted);font-family:'Cascadia Code','Fira Code',monospace;">--shadow</label>
+            <input type="text" id="var-shadow" data-var="--shadow"
+                   value="0 2px 12px rgba(0,0,0,0.3)" style="width:100%;">
+          </div>
+        </div>
+
+      </div><!-- /.vars-column -->
+
+      <!-- Right column: preview + pattern + actions -->
+      <div class="preview-column">
+
+        <!-- Mini UI preview -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Live Preview — Mini Hub UI</div>
+          <div class="preview-wrap">
+            <svg id="uiPreviewSvg" class="demo-svg" viewBox="0 0 560 340"
+                 xmlns="http://www.w3.org/2000/svg" aria-label="Live skin preview">
+              <defs>
+                <pattern id="bgPattern" patternUnits="userSpaceOnUse" width="20" height="20">
+                  <!-- filled by JS -->
+                </pattern>
+                <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="rgba(0,0,0,0.35)"/>
+                </filter>
+              </defs>
+              <!-- Background -->
+              <rect id="pvBg" width="560" height="340" fill="url(#bgPattern)"/>
+
+              <!-- Nav bar -->
+              <rect id="pvNav" x="0" y="0" width="560" height="44" rx="0"/>
+              <text id="pvNavTitle" x="16" y="27" font-size="14" font-weight="700"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG Playground</text>
+              <rect id="pvNavBtn" x="470" y="10" width="72" height="24" rx="4"/>
+              <text id="pvNavBtnTxt" x="506" y="26" text-anchor="middle" font-size="11"
+                    font-family="'Segoe UI', system-ui, sans-serif">Explore</text>
+
+              <!-- Cards row 1 -->
+              <rect id="pvCard1" x="12" y="60" width="162" height="110" rx="8" filter="url(#cardShadow)"/>
+              <rect id="pvCard1Accent" x="12" y="60" width="162" height="4" rx="2"/>
+              <text id="pvCard1Title" x="24" y="86" font-size="12" font-weight="600"
+                    font-family="'Segoe UI', system-ui, sans-serif">Gradient Studio</text>
+              <text id="pvCard1Desc" x="24" y="104" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">Build linear &amp; radial gradients</text>
+              <text id="pvCard1Tag" x="24" y="148" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG · gradients</text>
+
+              <rect id="pvCard2" x="188" y="60" width="162" height="110" rx="8" filter="url(#cardShadow)"/>
+              <rect id="pvCard2Accent" x="188" y="60" width="162" height="4" rx="2"/>
+              <text id="pvCard2Title" x="200" y="86" font-size="12" font-weight="600"
+                    font-family="'Segoe UI', system-ui, sans-serif">Pattern Creator</text>
+              <text id="pvCard2Desc" x="200" y="104" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">Design repeating tile patterns</text>
+              <text id="pvCard2Tag" x="200" y="148" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG · patterns</text>
+
+              <rect id="pvCard3" x="364" y="60" width="162" height="110" rx="8" filter="url(#cardShadow)"/>
+              <rect id="pvCard3Accent" x="364" y="60" width="162" height="4" rx="2"/>
+              <text id="pvCard3Title" x="376" y="86" font-size="12" font-weight="600"
+                    font-family="'Segoe UI', system-ui, sans-serif">Filter Pipeline</text>
+              <text id="pvCard3Desc" x="376" y="104" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">Build SVG filter chains live</text>
+              <text id="pvCard3Tag" x="376" y="148" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG · filters</text>
+
+              <!-- Cards row 2 -->
+              <rect id="pvCard4" x="12" y="184" width="162" height="110" rx="8" filter="url(#cardShadow)"/>
+              <rect id="pvCard4Accent" x="12" y="184" width="162" height="4" rx="2"/>
+              <text id="pvCard4Title" x="24" y="210" font-size="12" font-weight="600"
+                    font-family="'Segoe UI', system-ui, sans-serif">Text on Path</text>
+              <text id="pvCard4Desc" x="24" y="228" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">Curve text along any SVG path</text>
+              <text id="pvCard4Tag" x="24" y="272" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG · text</text>
+
+              <rect id="pvCard5" x="188" y="184" width="162" height="110" rx="8" filter="url(#cardShadow)"/>
+              <rect id="pvCard5Accent" x="188" y="184" width="162" height="4" rx="2"/>
+              <text id="pvCard5Title" x="200" y="210" font-size="12" font-weight="600"
+                    font-family="'Segoe UI', system-ui, sans-serif">Transform Lab</text>
+              <text id="pvCard5Desc" x="200" y="228" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">Visualise SVG transform matrix</text>
+              <text id="pvCard5Tag" x="200" y="272" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG · transforms</text>
+
+              <rect id="pvCard6" x="364" y="184" width="162" height="110" rx="8" filter="url(#cardShadow)"/>
+              <rect id="pvCard6Accent" x="364" y="184" width="162" height="4" rx="2"/>
+              <text id="pvCard6Title" x="376" y="210" font-size="12" font-weight="600"
+                    font-family="'Segoe UI', system-ui, sans-serif">Skin Editor</text>
+              <text id="pvCard6Desc" x="376" y="228" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">Edit the playground skin live</text>
+              <text id="pvCard6Tag" x="376" y="272" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">SVG · meta</text>
+
+              <!-- Bottom bar -->
+              <rect id="pvFooter" x="0" y="305" width="560" height="35" rx="0"/>
+              <text id="pvFooterTxt" x="16" y="326" font-size="10"
+                    font-family="'Segoe UI', system-ui, sans-serif">43 demos · SVG Playground v1.0</text>
+
+              <!-- Border overlay for the whole preview -->
+              <rect x="0" y="0" width="560" height="340" fill="none" stroke-width="1" id="pvOutline"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- SVG background pattern editor -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">SVG Background Pattern</div>
+          <div class="pattern-type-grid">
+            <button class="pattern-type-btn active" data-pattern="none">None</button>
+            <button class="pattern-type-btn" data-pattern="grid">Grid</button>
+            <button class="pattern-type-btn" data-pattern="dots">Dots</button>
+            <button class="pattern-type-btn" data-pattern="diagonal">Diagonals</button>
+            <button class="pattern-type-btn" data-pattern="hexagons">Hexagons</button>
+            <button class="pattern-type-btn" data-pattern="crosshatch">Crosshatch</button>
+          </div>
+
+          <div class="color-row">
+            <label>Pattern color</label>
+            <input type="color" id="patternColor" value="#00d4ff">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="patternOpacity">Opacity</label>
+              <span class="val" id="patternOpacityVal">0.08</span>
+            </div>
+            <input type="range" id="patternOpacity" min="0.01" max="0.5" step="0.01" value="0.08">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-row-head">
+              <label for="patternSize">Size</label>
+              <span class="val" id="patternSizeVal">20px</span>
+            </div>
+            <input type="range" id="patternSize" min="8" max="60" step="2" value="20">
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="ctrl-group">
+          <div class="ctrl-group-title">Actions</div>
+          <div class="action-row">
+            <button class="action-btn primary" id="applyBtn">Apply to Playground</button>
+            <button class="action-btn" id="exportBtn">Export Skin SVG</button>
+            <button class="action-btn" id="resetBtn">Reset to Default</button>
+          </div>
+          <div class="status-bar" id="statusBar">Adjust variables above — preview updates live.</div>
+        </div>
+
+      </div><!-- /.preview-column -->
+
+    </div><!-- /.editor-workspace -->
+
+    <!-- Export output -->
+    <div class="export-section" id="exportSection" style="display:none;">
+      <div class="export-head">
+        <span>Exported Skin SVG</span>
+        <button class="copy-btn" id="copyExportBtn">Copy</button>
+        <button class="copy-btn" id="downloadExportBtn">Download .svg</button>
+      </div>
+      <pre id="exportOutput"></pre>
+    </div>
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

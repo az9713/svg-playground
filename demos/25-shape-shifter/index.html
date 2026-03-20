@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shape Shifter — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 720px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ── Panels ──────────────────────────────────────────────────── */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Preview ─────────────────────────────────────────────────── */
+    .svg-wrap {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    #morph-svg {
+      width: 360px;
+      height: 280px;
+    }
+
+    /* ── Shape selectors ─────────────────────────────────────────── */
+    .shape-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .shape-selector-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .shape-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .shape-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.25rem 0.8rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .shape-chip:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .shape-chip.from.active {
+      border-color: #00d4ff;
+      background: rgba(0, 212, 255, 0.15);
+      color: #00d4ff;
+    }
+
+    .shape-chip.to.active {
+      border-color: #ff4477;
+      background: rgba(255, 68, 119, 0.15);
+      color: #ff4477;
+    }
+
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .from .chip-dot { background: #00d4ff; }
+    .to   .chip-dot { background: #ff4477; }
+
+    /* ── Playback controls ───────────────────────────────────────── */
+    .playback-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 1rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.accent {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    .btn.accent:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    /* ── Frame scrubber ──────────────────────────────────────────── */
+    .frames-row {
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+
+    .frame-thumb {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.18s;
+    }
+
+    .frame-thumb:hover {
+      border-color: var(--accent);
+    }
+
+    .frame-thumb svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Controls panel ──────────────────────────────────────────── */
+    .ctrl-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .ctrl-section-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3rem;
+    }
+
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 44px;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .ctrl-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .ctrl-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .ctrl-val {
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    .ctrl-row select {
+      grid-column: 2 / 4;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .ctrl-row select:hover { border-color: var(--accent); }
+
+    /* ── Mode toggle ─────────────────────────────────────────────── */
+    .mode-row {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .mode-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem;
+      font-size: 0.78rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .mode-btn:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── Code output ─────────────────────────────────────────────── */
+    #morph-code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      line-height: 1.6;
+      white-space: pre;
+      overflow-x: auto;
+      color: #c0c8e8;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .tok-tag   { color: #79b8ff; }
+    .tok-attr  { color: #b392f0; }
+    .tok-val   { color: #f6c90e; }
+    .tok-punct { color: #6e7681; }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Shape Shifter</h1>
+      <p>Morph between SVG shapes with smooth path interpolation — SMIL or JS-driven animation.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- Left: Preview + frames -->
+      <div class="left-col">
+        <section class="panel">
+          <div class="panel-title">Preview</div>
+          <div class="svg-wrap">
+            <svg id="morph-svg" viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+              <defs>
+                <linearGradient id="morph-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%"   stop-color="#00d4ff" id="grad-stop-1"/>
+                  <stop offset="100%" stop-color="#ff4477" id="grad-stop-2"/>
+                </linearGradient>
+              </defs>
+              <rect width="360" height="280" fill="#0d0d1a"/>
+              <path id="morph-path" fill="url(#morph-grad)" opacity="0.92"/>
+            </svg>
+          </div>
+
+          <!-- Shape selectors -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="shape-selector">
+              <div class="shape-selector-label">From shape</div>
+              <div class="shape-chips" id="from-chips"></div>
+            </div>
+            <div class="shape-selector">
+              <div class="shape-selector-label">To shape</div>
+              <div class="shape-chips" id="to-chips"></div>
+            </div>
+          </div>
+
+          <!-- Playback -->
+          <div class="playback-row">
+            <button class="btn accent" id="play-btn">Pause</button>
+            <button class="btn" id="reverse-btn">Reverse</button>
+            <button class="btn" id="swap-btn">Swap Shapes</button>
+          </div>
+        </section>
+
+        <!-- Intermediate frames -->
+        <section class="panel">
+          <div class="panel-title">Intermediate Frames (click to scrub)</div>
+          <div class="frames-row" id="frames-row"></div>
+        </section>
+
+        <!-- Code -->
+        <section class="panel">
+          <div class="panel-title">Generated Markup</div>
+          <div id="morph-code"></div>
+        </section>
+      </div>
+
+      <!-- Right: Controls -->
+      <section class="panel">
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Animation</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Speed</span>
+            <input type="range" id="speed" min="5" max="50" value="20" step="1">
+            <span class="ctrl-val" id="speed-val">2.0s</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Easing</span>
+            <select id="easing">
+              <option value="linear">Linear</option>
+              <option value="ease" selected>Ease</option>
+              <option value="ease-in">Ease In</option>
+              <option value="ease-out">Ease Out</option>
+              <option value="ease-in-out">Ease In-Out</option>
+              <option value="bounce">Bounce</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Mode</span>
+            <div class="mode-row" style="grid-column:2/4;">
+              <button class="mode-btn active" id="mode-js">JS Morph</button>
+              <button class="mode-btn" id="mode-smil">SMIL</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Appearance</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Fill</span>
+            <select id="fill-style">
+              <option value="gradient" selected>Gradient</option>
+              <option value="solid-from">From color</option>
+              <option value="solid-to">To color</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Stroke</span>
+            <input type="range" id="stroke-width" min="0" max="8" value="0" step="1">
+            <span class="ctrl-val" id="stroke-val">0</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Frames</span>
+            <input type="range" id="frame-count" min="3" max="12" value="7" step="1">
+            <span class="ctrl-val" id="frame-count-val">7</span>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Scrub</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Progress</span>
+            <input type="range" id="scrub" min="0" max="100" value="0" step="1">
+            <span class="ctrl-val" id="scrub-val">0%</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

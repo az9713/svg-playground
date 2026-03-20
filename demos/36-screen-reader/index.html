@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Reader View — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1060px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Side-by-side charts ──────────────────────────────────────── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 680px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+
+    .chart-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .chart-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge-bad  { background: #ff4466; color: #fff; border-radius: 4px; padding: 0.1rem 0.5rem; font-size: 0.65rem; }
+    .badge-good { background: #2ecc71; color: #000; border-radius: 4px; padding: 0.1rem 0.5rem; font-size: 0.65rem; }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* Focusable SVG bar elements */
+    .a11y-bar:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .a11y-bar.highlighted rect {
+      filter: brightness(1.4);
+    }
+
+    /* ── Screen reader simulation panel ──────────────────────────── */
+    .sr-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .sr-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .sr-screen {
+      background: #000;
+      border: 2px solid #333;
+      border-radius: 6px;
+      padding: 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.82rem;
+      color: #00ff41;
+      min-height: 80px;
+      line-height: 1.6;
+      position: relative;
+    }
+
+    .sr-screen::before {
+      content: 'SCREEN READER';
+      position: absolute;
+      top: -1px;
+      left: 10px;
+      background: #333;
+      color: #999;
+      font-size: 0.6rem;
+      padding: 0 0.4rem;
+      letter-spacing: 0.1em;
+      transform: translateY(-50%);
+    }
+
+    .sr-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1em;
+      background: #00ff41;
+      vertical-align: text-bottom;
+      animation: blink 0.9s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    .sr-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .sr-hint kbd {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.74rem;
+      font-family: inherit;
+    }
+
+    /* ── Checklist ───────────────────────────────────────────────── */
+    .checklist-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .checklist-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.85rem;
+    }
+
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .check-icon {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .check-icon.pass { background: #2ecc71; color: #000; }
+    .check-icon.fail { background: #ff4466; color: #fff; }
+
+    .check-text { color: var(--text); }
+    .check-text small { display: block; color: var(--text-muted); font-size: 0.74rem; }
+
+    /* ── Navigate buttons ─────────────────────────────────────────── */
+    .nav-controls {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { border-color: var(--accent); color: var(--accent); }
+    .btn.primary:hover { background: var(--accent); color: var(--bg); }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Screen Reader View</h1>
+      <p>Compare accessible vs. inaccessible SVG — Tab through the right chart to simulate navigation.</p>
+    </header>
+
+    <!-- Side-by-side charts -->
+    <div class="demo-area charts-row">
+
+      <!-- Inaccessible chart -->
+      <div class="chart-panel">
+        <h2>
+          <span style="color:var(--text-muted)">Inaccessible</span>
+          <span class="badge-bad">No ARIA</span>
+        </h2>
+        <!--
+          This SVG has no title, no desc, no roles, no aria-labels.
+          A screen reader would announce almost nothing useful.
+        -->
+        <svg class="chart-svg demo-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="200" fill="#0d0d1a" rx="4"/>
+          <!-- Axes (no labels or roles) -->
+          <line x1="40" y1="160" x2="300" y2="160" stroke="#333" stroke-width="1"/>
+          <line x1="40" y1="20"  x2="40"  y2="160" stroke="#333" stroke-width="1"/>
+          <!-- Bars (no accessibility attributes) -->
+          <rect x="55"  y="90"  width="32" height="70" fill="#e74c3c"/>
+          <rect x="105" y="60"  width="32" height="100" fill="#e67e22"/>
+          <rect x="155" y="40"  width="32" height="120" fill="#f1c40f"/>
+          <rect x="205" y="70"  width="32" height="90"  fill="#2ecc71"/>
+          <rect x="255" y="110" width="32" height="50"  fill="#00d4ff"/>
+          <!-- Labels (no association to bars) -->
+          <text x="71"  y="175" text-anchor="middle" font-size="9" fill="#666">Mon</text>
+          <text x="121" y="175" text-anchor="middle" font-size="9" fill="#666">Tue</text>
+          <text x="171" y="175" text-anchor="middle" font-size="9" fill="#666">Wed</text>
+          <text x="221" y="175" text-anchor="middle" font-size="9" fill="#666">Thu</text>
+          <text x="271" y="175" text-anchor="middle" font-size="9" fill="#666">Fri</text>
+          <!-- Chart title (invisible to AT) -->
+          <text x="160" y="14" text-anchor="middle" font-size="11" fill="#888">Weekly Sales</text>
+        </svg>
+        <div style="font-size:0.74rem;color:#ff4466;line-height:1.5">
+          A screen reader would announce: <em>"graphic"</em> or nothing at all.
+          No data values, no chart title, no bar labels are communicated.
+        </div>
+      </div>
+
+      <!-- Accessible chart -->
+      <div class="chart-panel">
+        <h2>
+          <span style="color:var(--accent)">Accessible</span>
+          <span class="badge-good">ARIA Ready</span>
+        </h2>
+        <!--
+          This SVG has:
+          - <title> and <desc> for the overall chart
+          - role="img" on the root with aria-labelledby pointing to title+desc
+          - Each bar group has role="graphics-symbol" + aria-label with full data
+          - tabindex="0" makes each bar keyboard-focusable
+        -->
+        <svg id="a11y-chart" class="chart-svg" viewBox="0 0 320 200"
+             xmlns="http://www.w3.org/2000/svg"
+             role="img"
+             aria-labelledby="chart-title chart-desc">
+
+          <title id="chart-title">Weekly Sales Chart</title>
+          <desc id="chart-desc">
+            A bar chart showing daily sales figures for the work week.
+            Values range from 25 units on Friday to 120 units on Wednesday.
+          </desc>
+
+          <rect width="320" height="200" fill="#0d0d1a" rx="4"/>
+
+          <!-- Axes -->
+          <line x1="40" y1="160" x2="300" y2="160" stroke="#333" stroke-width="1"
+                aria-hidden="true"/>
+          <line x1="40" y1="20"  x2="40"  y2="160" stroke="#333" stroke-width="1"
+                aria-hidden="true"/>
+
+          <!-- Accessible bar groups — each is focusable with a descriptive label -->
+          <g class="a11y-bar" id="bar-mon" role="graphics-symbol"
+             aria-label="Monday: 70 units sold" tabindex="0"
+             data-announce="Monday: 70 units sold. Bar 1 of 5.">
+            <rect x="55"  y="90"  width="32" height="70" fill="#e74c3c" rx="2"/>
+            <text x="71"  y="175" text-anchor="middle" font-size="9" fill="#888" aria-hidden="true">Mon</text>
+          </g>
+
+          <g class="a11y-bar" id="bar-tue" role="graphics-symbol"
+             aria-label="Tuesday: 100 units sold" tabindex="0"
+             data-announce="Tuesday: 100 units sold. Bar 2 of 5.">
+            <rect x="105" y="60"  width="32" height="100" fill="#e67e22" rx="2"/>
+            <text x="121" y="175" text-anchor="middle" font-size="9" fill="#888" aria-hidden="true">Tue</text>
+          </g>
+
+          <g class="a11y-bar" id="bar-wed" role="graphics-symbol"
+             aria-label="Wednesday: 120 units sold" tabindex="0"
+             data-announce="Wednesday: 120 units sold. Bar 3 of 5. Highest value.">
+            <rect x="155" y="40"  width="32" height="120" fill="#f1c40f" rx="2"/>
+            <text x="171" y="175" text-anchor="middle" font-size="9" fill="#888" aria-hidden="true">Wed</text>
+          </g>
+
+          <g class="a11y-bar" id="bar-thu" role="graphics-symbol"
+             aria-label="Thursday: 90 units sold" tabindex="0"
+             data-announce="Thursday: 90 units sold. Bar 4 of 5.">
+            <rect x="205" y="70"  width="32" height="90"  fill="#2ecc71" rx="2"/>
+            <text x="221" y="175" text-anchor="middle" font-size="9" fill="#888" aria-hidden="true">Thu</text>
+          </g>
+
+          <g class="a11y-bar" id="bar-fri" role="graphics-symbol"
+             aria-label="Friday: 25 units sold" tabindex="0"
+             data-announce="Friday: 25 units sold. Bar 5 of 5. Lowest value.">
+            <rect x="255" y="110" width="32" height="50"  fill="#00d4ff" rx="2"/>
+            <text x="271" y="175" text-anchor="middle" font-size="9" fill="#888" aria-hidden="true">Fri</text>
+          </g>
+
+          <!-- Chart title (visible) — also referenced by aria-labelledby -->
+          <text x="160" y="14" text-anchor="middle" font-size="11" fill="#aaa"
+                aria-hidden="true">Weekly Sales</text>
+        </svg>
+
+        <div style="font-size:0.74rem;color:#2ecc71;line-height:1.5">
+          Tab into this chart and navigate with Tab/Shift+Tab. Each bar announces
+          its day and value. The chart title and description are read first.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Screen reader simulation -->
+    <div class="demo-area sr-panel">
+      <h2>Simulated Screen Reader Output</h2>
+      <div class="sr-screen" id="sr-output">
+        <span id="sr-text">Press Tab to focus the accessible chart, or use the buttons below...</span><span class="sr-cursor"></span>
+      </div>
+      <div class="nav-controls">
+        <button class="btn primary" id="btn-prev">&#8592; Previous Element</button>
+        <button class="btn primary" id="btn-next">Next Element &#8594;</button>
+        <button class="btn" id="btn-announce-chart">Announce Chart</button>
+      </div>
+      <p class="sr-hint">
+        Or press <kbd>Tab</kbd> on the accessible chart above — each bar highlights
+        and its announcement appears here.
+      </p>
+    </div>
+
+    <!-- Checklist -->
+    <div class="demo-area checklist-panel">
+      <h2>SVG Accessibility Checklist</h2>
+      <div class="checklist" id="checklist"></div>
+    </div>
+
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

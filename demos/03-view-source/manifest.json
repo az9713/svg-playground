@@ -1,0 +1,1 @@
+{"id":"03-view-source","title":"View Source","category":"core","difficulty":1,"tech":["vanilla"],"description":"Right-click an 'image' and see readable XML code — SVG is text you can read, edit, and version control.","svgElements":["svg","g","path","circle","rect","text"],"svgAttributes":["viewBox","fill","stroke","d"]}

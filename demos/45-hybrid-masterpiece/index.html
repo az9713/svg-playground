@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hybrid Masterpiece — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding-bottom: 2rem;
+    }
+
+    /* ── Main layout ── */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 1040px;
+      align-items: start;
+    }
+
+    /* ── SVG stage ── */
+    .stage-wrap {
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stage-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .zoom-overlay {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      pointer-events: none;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ── Shape toggle buttons ── */
+    .shape-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .shape-buttons button {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.25rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.76rem;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      text-align: center;
+    }
+
+    .shape-buttons button:hover { border-color: var(--accent); }
+    .shape-buttons button.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Toggle switches ── */
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-switch input:checked + .toggle-track {
+      background: var(--accent);
+    }
+
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch input:checked + .toggle-track::after {
+      transform: translateX(16px);
+    }
+
+    /* ── Slider rows ── */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .slider-row:last-child { margin-bottom: 0; }
+
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .slider-row label span:last-child {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    /* ── Zoom strip ── */
+    .zoom-strip {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+    }
+
+    .zoom-strip .panel-title {
+      margin-bottom: 0.6rem;
+    }
+
+    .zoom-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .zoom-frame {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .zoom-frame-label {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.6);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      background: rgba(0,0,0,0.5);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .zoom-frame canvas,
+    .zoom-frame svg {
+      display: block;
+      width: 100%;
+    }
+
+    .zoom-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .zoom-controls p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ── Info panel ── */
+    .info-panel {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+    }
+
+    .info-panel h3 {
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .info-panel p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .info-panel code {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      background: rgba(0,212,255,0.08);
+      padding: 0 3px;
+      border-radius: 2px;
+    }
+
+    @media (max-width: 680px) {
+      .main-layout { grid-template-columns: 1fr; }
+      .zoom-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div class="demo-header">
+      <h1>Hybrid Masterpiece</h1>
+      <p>Embed a raster image via <code>&lt;image&gt;</code> then overlay crisp SVG vectors — zoom in to see the difference.</p>
+    </div>
+
+    <div class="main-layout">
+      <!-- SVG Stage -->
+      <div class="stage-wrap">
+        <svg id="main-svg" viewBox="0 0 560 400" xmlns="http://www.w3.org/2000/svg" data-demo></svg>
+        <div class="zoom-overlay" id="zoom-label">100%</div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- Clip shape -->
+        <div class="panel">
+          <div class="panel-title">Clip Shape</div>
+          <div class="shape-buttons" id="shape-buttons">
+            <button data-shape="rect" class="active">Rectangle</button>
+            <button data-shape="circle">Circle</button>
+            <button data-shape="star">Star</button>
+            <button data-shape="hexagon">Hexagon</button>
+            <button data-shape="diamond">Diamond</button>
+            <button data-shape="none">No Clip</button>
+          </div>
+        </div>
+
+        <!-- SVG overlay toggles -->
+        <div class="panel">
+          <div class="panel-title">SVG Overlays</div>
+          <div class="toggle-list">
+            <div class="toggle-item">
+              <span>Text Labels</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="tog-labels" checked>
+                <div class="toggle-track"></div>
+              </label>
+            </div>
+            <div class="toggle-item">
+              <span>Arrows</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="tog-arrows" checked>
+                <div class="toggle-track"></div>
+              </label>
+            </div>
+            <div class="toggle-item">
+              <span>Decorative Border</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="tog-border" checked>
+                <div class="toggle-track"></div>
+              </label>
+            </div>
+            <div class="toggle-item">
+              <span>Corner Ornaments</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="tog-ornaments" checked>
+                <div class="toggle-track"></div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Image filter controls -->
+        <div class="panel">
+          <div class="panel-title">Image Filter</div>
+          <div class="slider-row">
+            <label><span>Blur</span><span id="f-blur-val">0</span></label>
+            <input type="range" id="f-blur" min="0" max="8" step="0.25" value="0">
+          </div>
+          <div class="slider-row">
+            <label><span>Sepia</span><span id="f-sepia-val">0%</span></label>
+            <input type="range" id="f-sepia" min="0" max="100" step="1" value="0">
+          </div>
+          <div class="slider-row">
+            <label><span>Contrast</span><span id="f-contrast-val">1.0</span></label>
+            <input type="range" id="f-contrast" min="0.2" max="3" step="0.05" value="1">
+          </div>
+          <div class="slider-row">
+            <label><span>Brightness</span><span id="f-brightness-val">1.0</span></label>
+            <input type="range" id="f-brightness" min="0.2" max="3" step="0.05" value="1">
+          </div>
+          <div class="slider-row">
+            <label><span>Saturate</span><span id="f-saturate-val">1.0</span></label>
+            <input type="range" id="f-saturate" min="0" max="4" step="0.05" value="1">
+          </div>
+        </div>
+
+        <!-- Zoom -->
+        <div class="panel">
+          <div class="panel-title">Zoom</div>
+          <div class="slider-row">
+            <label><span>Scale</span><span id="zoom-val">1x</span></label>
+            <input type="range" id="zoom-slider" min="1" max="10" step="0.5" value="1">
+          </div>
+          <p style="font-size:0.74rem;color:var(--text-muted);margin-top:0.25rem">Zoom in — the raster image pixelates but SVG vectors stay crisp.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="info-panel">
+      <h3>SVG + Raster = Best of Both Worlds</h3>
+      <p>
+        The <code>&lt;image&gt;</code> element embeds a base64-encoded raster image directly in the SVG file.
+        Zooming in reveals the pixel grid of the raster, while all SVG overlays (text, arrows, borders, ornaments)
+        remain perfectly crisp at any scale — because they are mathematical vector descriptions, not pixels.
+        Use <code>clipPath</code> to mask the image into any shape, and SVG <code>&lt;filter&gt;</code> for
+        non-destructive effects like blur, sepia, and contrast adjustments.
+      </p>
+    </div>
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

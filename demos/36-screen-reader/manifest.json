@@ -1,0 +1,1 @@
+{"id":"36-screen-reader","title":"Screen Reader View","category":"accessibility","difficulty":1,"tech":["vanilla"],"description":"Accessible SVG with title, desc, ARIA — see the accessibility tree that screen readers navigate.","svgElements":["title","desc","text","g"],"svgAttributes":["role","aria-label","aria-labelledby","aria-describedby","tabindex"]}

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turbulence Lab — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ───────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1160px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 1.25rem;
+      width: 100%;
+    }
+
+    @media (max-width: 800px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* ── Left column ──────────────────────────────────────────── */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ── Preview panel ────────────────────────────────────────── */
+    .preview-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .panel-header h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .svg-wrap {
+      border-radius: 6px;
+      overflow: hidden;
+      line-height: 0;
+    }
+
+    #preview-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Preset buttons ───────────────────────────────────────── */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .preset-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Code output ──────────────────────────────────────────── */
+    .code-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .code-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    #filter-code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.74rem;
+      line-height: 1.65;
+      white-space: pre;
+      overflow-x: auto;
+      color: #c0c8e8;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .tok-tag   { color: #79b8ff; }
+    .tok-attr  { color: #b392f0; }
+    .tok-val   { color: #f6c90e; }
+    .tok-punct { color: #6e7681; }
+    .tok-cmt   { color: #6a737d; font-style: italic; }
+
+    /* ── Right column: controls ───────────────────────────────── */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .control-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin-bottom: 0.05rem;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 52px;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .slider-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-size: 0.74rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text);
+      text-align: right;
+    }
+
+    /* Type toggle */
+    .toggle-group {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.25rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* Stitch tiles toggle */
+    .stitch-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .stitch-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    /* Info tag for current preset */
+    .current-preset-tag {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      background: rgba(0,212,255,0.08);
+      border: 1px solid rgba(0,212,255,0.25);
+      border-radius: 3px;
+      padding: 0.15rem 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Turbulence Lab</h1>
+      <p>Procedural textures from feTurbulence — no images, just math. Try the presets then tweak the parameters.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- ── Left column ──────────────────────────────────── -->
+      <div class="left-col">
+
+        <section class="preview-panel">
+          <div class="panel-header">
+            <h2>Live Preview</h2>
+            <span class="current-preset-tag" id="preset-tag">Clouds</span>
+          </div>
+          <div class="svg-wrap">
+            <svg id="preview-svg" class="demo-svg"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 600 340">
+              <defs>
+                <filter id="turb-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+                  <feTurbulence id="fe-turb"
+                    type="fractalNoise"
+                    baseFrequency="0.015 0.015"
+                    numOctaves="6"
+                    seed="1"
+                    stitchTiles="noStitch"
+                    result="noise"/>
+                  <feColorMatrix id="fe-color"
+                    type="matrix"
+                    values="0 0 0 0 0.4
+                            0 0 0 0 0.6
+                            0 0 0 0 1
+                            0 0 0 2 -0.5"
+                    result="coloredNoise"/>
+                  <!-- feComponentTransfer and feBlend are toggled by presets -->
+                </filter>
+              </defs>
+              <rect id="tex-rect" x="0" y="0" width="600" height="340" filter="url(#turb-filter)"/>
+            </svg>
+          </div>
+
+          <div class="preset-row">
+            <span class="preset-label">Presets:</span>
+            <button class="preset-btn active" data-preset="clouds">Clouds</button>
+            <button class="preset-btn" data-preset="marble">Marble</button>
+            <button class="preset-btn" data-preset="fire">Fire</button>
+            <button class="preset-btn" data-preset="water">Water</button>
+            <button class="preset-btn" data-preset="wood">Wood Grain</button>
+            <button class="preset-btn" data-preset="smoke">Smoke</button>
+          </div>
+        </section>
+
+        <section class="code-panel">
+          <h2>Filter Chain Code</h2>
+          <div id="filter-code"></div>
+        </section>
+
+      </div>
+
+      <!-- ── Right column: controls ───────────────────────── -->
+      <div class="controls-col">
+
+        <div class="control-section">
+          <div class="section-title">feTurbulence type</div>
+          <div class="toggle-group">
+            <button class="toggle-btn active" data-type="fractalNoise">fractalNoise</button>
+            <button class="toggle-btn" data-type="turbulence">turbulence</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-title">baseFrequency</div>
+          <div class="slider-row">
+            <label for="bf-x">x</label>
+            <input type="range" id="bf-x" min="0.001" max="0.2" step="0.001" value="0.015">
+            <span class="slider-val" id="bf-x-val">0.015</span>
+          </div>
+          <div class="slider-row">
+            <label for="bf-y">y</label>
+            <input type="range" id="bf-y" min="0.001" max="0.2" step="0.001" value="0.015">
+            <span class="slider-val" id="bf-y-val">0.015</span>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-title">numOctaves</div>
+          <div class="slider-row">
+            <label for="octaves">octaves</label>
+            <input type="range" id="octaves" min="1" max="8" step="1" value="6">
+            <span class="slider-val" id="octaves-val">6</span>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-title">seed</div>
+          <div class="slider-row">
+            <label for="seed">seed</label>
+            <input type="range" id="seed" min="0" max="99" step="1" value="1">
+            <span class="slider-val" id="seed-val">1</span>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-title">stitchTiles</div>
+          <label class="stitch-row">
+            <input type="checkbox" id="stitch-tiles">
+            Enable stitchTiles (seamless tile)
+          </label>
+        </div>
+
+        <div class="control-section">
+          <div class="section-title">feColorMatrix scale</div>
+          <div class="slider-row">
+            <label for="cm-alpha">alpha</label>
+            <input type="range" id="cm-alpha" min="0.5" max="5" step="0.1" value="2">
+            <span class="slider-val" id="cm-alpha-val">2.0</span>
+          </div>
+          <div class="slider-row">
+            <label for="cm-bias">bias</label>
+            <input type="range" id="cm-bias" min="-2" max="2" step="0.05" value="-0.5">
+            <span class="slider-val" id="cm-bias-val">-0.50</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- /workspace -->
+
+  </div><!-- /demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"id":"30-symbol-library","title":"Symbol Library","category":"composability","difficulty":1,"tech":["vanilla"],"description":"Define once, <use> everywhere — SVG's built-in component system.","svgElements":["symbol","use","defs","g"],"svgAttributes":["id","href","x","y","width","height","viewBox"]}

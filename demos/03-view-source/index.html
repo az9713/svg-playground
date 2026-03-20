@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>View Source — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css" />
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css" />
+  <style>
+    /* ── Layout ─────────────────────────────────────────── */
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem 1.5rem 1.5rem;
+      gap: 1rem;
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    .demo-header h1 {
+      font-size: 1.35rem;
+    }
+
+    /* ── Controls bar ───────────────────────────────────── */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .controls-bar .label-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .controls-bar input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    .separator {
+      width: 1px;
+      height: 1.4rem;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    /* ── Main two-column area ───────────────────────────── */
+    .main-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @media (max-width: 780px) {
+      .main-area { grid-template-columns: 1fr; }
+    }
+
+    /* ── SVG canvas panel ───────────────────────────────── */
+    .canvas-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .panel-title .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .canvas-inner {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      min-height: 360px;
+    }
+
+    #landscape-svg {
+      width: 100%;
+      height: 100%;
+      max-height: 440px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* Clickable SVG elements get a pointer + glow-on-hover */
+    #landscape-svg [data-layer] {
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    #landscape-svg [data-layer]:hover {
+      filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.55));
+    }
+
+    /* Highlighted (selected) element */
+    #landscape-svg [data-layer].selected {
+      filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.9))
+              drop-shadow(0 0 16px rgba(0, 212, 255, 0.45));
+    }
+
+    /* ── X-ray overlay labels ───────────────────────────── */
+    .xray-label {
+      position: absolute;
+      font-size: 10px;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: #00d4ff;
+      background: rgba(0,0,0,0.72);
+      border: 1px solid rgba(0,212,255,0.45);
+      border-radius: 3px;
+      padding: 1px 4px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+    }
+
+    /* X-ray mode: highlight element outlines */
+    .xray-mode [data-layer] {
+      outline: 1.5px dashed rgba(0, 212, 255, 0.5);
+      outline-offset: 2px;
+    }
+
+    /* ── Source panel ───────────────────────────────────── */
+    .source-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .source-panel .panel-title {
+      justify-content: space-between;
+    }
+
+    .source-panel .panel-title-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #element-tag-badge {
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    #element-tag-badge.visible {
+      opacity: 1;
+    }
+
+    .source-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-height: 0;
+    }
+
+    .hint-text {
+      color: var(--text-muted);
+      font-size: 0.83rem;
+      text-align: center;
+      margin: auto;
+      line-height: 1.7;
+    }
+
+    .hint-text strong {
+      color: var(--text);
+    }
+
+    /* ── Code block ─────────────────────────────────────── */
+    .code-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .code-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.1rem 0.5rem;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { border-color: #4caf50; color: #4caf50; }
+
+    .code-scroll {
+      overflow-x: auto;
+      padding: 0.75rem;
+    }
+
+    .code-scroll pre {
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.78rem;
+      line-height: 1.65;
+      white-space: pre;
+      margin: 0;
+    }
+
+    /* ── Syntax highlighting ────────────────────────────── */
+    .hl-tag     { color: #79c0ff; }
+    .hl-attr    { color: #ffb347; }
+    .hl-value   { color: #a8d8a8; }
+    .hl-punct   { color: #8888aa; }
+    .hl-comment { color: #586069; font-style: italic; }
+
+    /* ── Layer info section ─────────────────────────────── */
+    .layer-info {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .layer-info-header {
+      padding: 0.5rem 0.75rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .layer-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .layer-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      border-top: 1px solid transparent;
+      transition: background 0.1s;
+    }
+
+    .layer-row:not(:first-child) {
+      border-top-color: var(--border);
+    }
+
+    .layer-row:hover {
+      background: rgba(0,212,255,0.06);
+    }
+
+    .layer-row.active {
+      background: rgba(0,212,255,0.12);
+    }
+
+    .layer-color-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .layer-tag-name {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: #79c0ff;
+      font-size: 0.77rem;
+      flex-shrink: 0;
+      min-width: 52px;
+    }
+
+    .layer-desc {
+      color: var(--text-muted);
+      font-size: 0.77rem;
+      flex: 1;
+    }
+
+    .layer-visibility {
+      font-size: 1rem;
+      flex-shrink: 0;
+      opacity: 0.6;
+    }
+
+    /* ── Simplify slider callout ────────────────────────── */
+    .simplify-callout {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 4px;
+      padding: 0.5rem 0.75rem;
+      line-height: 1.55;
+    }
+
+    .simplify-callout strong { color: var(--text); }
+
+    /* ── Key message strip ──────────────────────────────── */
+    .key-message {
+      background: rgba(0,212,255,0.07);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: var(--radius);
+      padding: 0.65rem 1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    .key-message strong { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- Header -->
+    <header class="demo-header">
+      <h1>View Source</h1>
+      <p>SVG is human-readable XML — click any shape to inspect its code</p>
+    </header>
+
+    <!-- Controls -->
+    <div class="controls-bar controls">
+      <button class="btn" id="xray-btn">X-Ray Mode</button>
+
+      <div class="separator"></div>
+
+      <div class="label-group">
+        <span>Simplify</span>
+        <input type="range" id="simplify-slider" min="0" max="5" value="5" step="1" />
+        <span id="simplify-val" style="min-width:1.5ch;text-align:right">5</span>
+        <span style="color:var(--text-muted);font-size:0.75rem">/ 5 layers</span>
+      </div>
+
+      <div class="separator"></div>
+
+      <button class="btn" id="reset-btn">Reset</button>
+    </div>
+
+    <!-- Two-column main area -->
+    <div class="main-area">
+      <!-- Left: SVG canvas -->
+      <div class="canvas-panel">
+        <div class="panel-title">
+          <span class="dot"></span>
+          landscape.svg
+        </div>
+        <div class="canvas-inner" id="canvas-inner">
+          <!-- SVG injected by demo.js -->
+        </div>
+      </div>
+
+      <!-- Right: source inspector -->
+      <div class="source-panel">
+        <div class="panel-title">
+          <div class="panel-title-left">
+            <span class="dot"></span>
+            Element Source
+          </div>
+          <span id="element-tag-badge"></span>
+        </div>
+        <div class="source-body" id="source-body">
+          <p class="hint-text">
+            <strong>Click any shape</strong> in the illustration<br/>
+            to inspect its SVG source code.<br/><br/>
+            Try the <strong>X-Ray</strong> toggle to see element<br/>
+            boundaries and tag names.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key message -->
+    <div class="key-message">
+      Unlike PNG or JPG, <strong>SVG is plain text</strong> — you can open it in any editor,
+      search it with grep, diff it in git, and understand exactly what it draws.
+    </div>
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

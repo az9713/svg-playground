@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Filter Pipeline — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────────── */
+    .demo-container {
+      align-items: stretch;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.25rem;
+      width: 100%;
+    }
+
+    @media (max-width: 760px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Left column: preview + primitives ──────────────────────── */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ── Preview panel ───────────────────────────────────────────── */
+    .preview-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .preview-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .preview-svg-wrap {
+      display: flex;
+      justify-content: center;
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border-radius: 6px;
+      padding: 1rem;
+    }
+
+    #preview-svg {
+      width: 360px;
+      height: 260px;
+      overflow: visible;
+    }
+
+    /* ── Preset + clear buttons ──────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .toolbar-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-right: 0.25rem;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-accent {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .btn-danger {
+      border-color: #ff4466;
+      color: #ff4466;
+    }
+
+    .btn-danger:hover {
+      background: #ff4466;
+      color: #fff;
+    }
+
+    /* ── Primitives chip tray ────────────────────────────────────── */
+    .primitives-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .primitives-panel h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Colour-coded by type */
+    .chip[data-type="feGaussianBlur"] .chip-dot  { background: #00d4ff; }
+    .chip[data-type="feDropShadow"] .chip-dot    { background: #9b59b6; }
+    .chip[data-type="feColorMatrix"] .chip-dot   { background: #2ecc71; }
+    .chip[data-type="feTurbulence"] .chip-dot    { background: #e67e22; }
+    .chip[data-type="feMorphology"] .chip-dot    { background: #e74c3c; }
+    .chip[data-type="feDisplacementMap"] .chip-dot { background: #f1c40f; }
+    .chip[data-type="feComposite"] .chip-dot     { background: #1abc9c; }
+
+    .chip-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Right column: pipeline ──────────────────────────────────── */
+    .pipeline-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-height: 300px;
+    }
+
+    .pipeline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .pipeline-header h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Pipeline cards ──────────────────────────────────────────── */
+    #pipeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+    }
+
+    .pipeline-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 2rem;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+
+    .pipeline-empty .empty-icon {
+      font-size: 2rem;
+      opacity: 0.4;
+    }
+
+    .filter-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.18s;
+    }
+
+    .filter-card:hover {
+      border-color: rgba(0, 212, 255, 0.35);
+    }
+
+    .filter-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-card-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .filter-card-name {
+      flex: 1;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .filter-card-actions {
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .card-btn {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .card-btn:hover {
+      border-color: var(--border);
+      background: var(--bg-surface);
+    }
+
+    .card-btn.remove-btn:hover {
+      border-color: #ff4466;
+      color: #ff4466;
+    }
+
+    .card-btn.move-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .filter-card-body {
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    /* ── Param controls inside cards ─────────────────────────────── */
+    .param-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 42px;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .param-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .param-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .param-value {
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .param-row select {
+      grid-column: 2 / 4;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .param-row select:hover {
+      border-color: var(--accent);
+    }
+
+    /* ── Connector arrow between cards ───────────────────────────── */
+    .pipeline-arrow {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      line-height: 1;
+      opacity: 0.5;
+    }
+
+    /* ── Code output panel ───────────────────────────────────────── */
+    .code-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .code-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .code-panel-header h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    #filter-code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      line-height: 1.6;
+      white-space: pre;
+      overflow-x: auto;
+      color: #c0c8e8;
+      min-height: 80px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    /* Syntax-like colouring via spans injected by JS */
+    .tok-tag   { color: #79b8ff; }
+    .tok-attr  { color: #b392f0; }
+    .tok-val   { color: #f6c90e; }
+    .tok-punct { color: #6e7681; }
+    .tok-cmt   { color: #6a737d; font-style: italic; }
+
+    /* ── Demo header ─────────────────────────────────────────────── */
+    .demo-header h1 { margin-bottom: 0.1rem; }
+
+    /* ── Color-coded card dots (same as chips) ───────────────────── */
+    .dot-feGaussianBlur    { background: #00d4ff; }
+    .dot-feDropShadow      { background: #9b59b6; }
+    .dot-feColorMatrix     { background: #2ecc71; }
+    .dot-feTurbulence      { background: #e67e22; }
+    .dot-feMorphology      { background: #e74c3c; }
+    .dot-feDisplacementMap { background: #f1c40f; }
+    .dot-feComposite       { background: #1abc9c; }
+
+    /* ── Copy feedback ───────────────────────────────────────────── */
+    .copy-feedback {
+      font-size: 0.75rem;
+      color: #2ecc71;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    .copy-feedback.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Filter Pipeline</h1>
+      <p>Build SVG filter chains visually — add primitives, tweak parameters, see results live.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- ── Left column ───────────────────────────────── -->
+      <div class="left-col">
+
+        <!-- Preview -->
+        <section class="preview-panel">
+          <h2>Preview</h2>
+          <div class="preview-svg-wrap">
+            <svg id="preview-svg" viewBox="0 0 360 260" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+              <defs>
+                <filter id="live-filter" x="-30%" y="-30%" width="160%" height="160%">
+                  <!-- primitives injected by JS -->
+                </filter>
+                <!-- Radial gradient for the circle -->
+                <radialGradient id="rg1" cx="40%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ff6ec7"/>
+                  <stop offset="100%" stop-color="#a020f0"/>
+                </radialGradient>
+                <!-- Linear gradient for the rect -->
+                <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#00d4ff"/>
+                  <stop offset="100%" stop-color="#0077ff"/>
+                </linearGradient>
+                <!-- Gradient for star -->
+                <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffe44e"/>
+                  <stop offset="100%" stop-color="#ff8c00"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Background -->
+              <rect width="360" height="260" fill="#0d0d1a"/>
+
+              <!-- Decorative circles (unfilitered backdrop) -->
+              <circle cx="30" cy="30" r="18" fill="rgba(0,212,255,0.07)"/>
+              <circle cx="330" cy="230" r="24" fill="rgba(160,32,240,0.07)"/>
+
+              <!-- Filtered group -->
+              <g id="filtered-group" filter="url(#live-filter)">
+                <!-- Tilted rectangle -->
+                <rect x="60" y="80" width="130" height="90" rx="12"
+                      fill="url(#lg1)" opacity="0.92" transform="rotate(-8,125,125)"/>
+                <!-- Large circle -->
+                <circle cx="230" cy="130" r="75" fill="url(#rg1)" opacity="0.88"/>
+                <!-- Small accent circle -->
+                <circle cx="110" cy="185" r="28" fill="#2ecc71" opacity="0.82"/>
+                <!-- Star polygon -->
+                <polygon
+                  points="290,55 300,85 332,85 307,104 317,134 290,116 263,134 273,104 248,85 280,85"
+                  fill="url(#lg2)" opacity="0.9"/>
+                <!-- Thin accent lines -->
+                <line x1="40" y1="200" x2="320" y2="50" stroke="#00d4ff" stroke-width="1.5" opacity="0.25"/>
+                <line x1="40" y1="50"  x2="320" y2="200" stroke="#ff6ec7" stroke-width="1.5" opacity="0.25"/>
+                <!-- Small dots -->
+                <circle cx="160" cy="40"  r="5" fill="#ffe44e"/>
+                <circle cx="60"  cy="210" r="4" fill="#ff6ec7"/>
+                <circle cx="310" cy="180" r="4" fill="#2ecc71"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Presets & clear -->
+          <div class="toolbar">
+            <span class="toolbar-label">Presets:</span>
+            <button class="btn btn-accent" id="preset-neon">Neon Glow</button>
+            <button class="btn btn-accent" id="preset-sketch">Sketch Effect</button>
+            <button class="btn btn-accent" id="preset-watercolor">Watercolor</button>
+            <button class="btn btn-danger" id="clear-btn" style="margin-left:auto">Clear Pipeline</button>
+          </div>
+        </section>
+
+        <!-- Filter primitives palette -->
+        <section class="primitives-panel">
+          <h2>Available Primitives — click to add</h2>
+          <div class="chip-grid" id="chip-grid">
+            <button class="chip" data-type="feGaussianBlur">
+              <span class="chip-dot"></span>feGaussianBlur
+            </button>
+            <button class="chip" data-type="feDropShadow">
+              <span class="chip-dot"></span>feDropShadow
+            </button>
+            <button class="chip" data-type="feColorMatrix" data-subtype="saturate">
+              <span class="chip-dot"></span>ColorMatrix <span class="chip-hint">saturate</span>
+            </button>
+            <button class="chip" data-type="feColorMatrix" data-subtype="hueRotate">
+              <span class="chip-dot"></span>ColorMatrix <span class="chip-hint">hueRotate</span>
+            </button>
+            <button class="chip" data-type="feColorMatrix" data-subtype="luminanceToAlpha">
+              <span class="chip-dot"></span>ColorMatrix <span class="chip-hint">grayscale</span>
+            </button>
+            <button class="chip" data-type="feTurbulence">
+              <span class="chip-dot"></span>feTurbulence
+            </button>
+            <button class="chip" data-type="feDisplacementMap">
+              <span class="chip-dot"></span>feDisplacementMap
+            </button>
+            <button class="chip" data-type="feMorphology" data-subtype="dilate">
+              <span class="chip-dot"></span>feMorphology <span class="chip-hint">dilate</span>
+            </button>
+            <button class="chip" data-type="feMorphology" data-subtype="erode">
+              <span class="chip-dot"></span>feMorphology <span class="chip-hint">erode</span>
+            </button>
+            <button class="chip" data-type="feComposite">
+              <span class="chip-dot"></span>feComposite
+            </button>
+          </div>
+        </section>
+
+        <!-- Code output -->
+        <section class="code-panel">
+          <div class="code-panel-header">
+            <h2>Live SVG Filter Code</h2>
+            <div style="display:flex;align-items:center;gap:0.75rem">
+              <span class="copy-feedback" id="copy-feedback">Copied!</span>
+              <button class="btn" id="copy-btn">Copy</button>
+            </div>
+          </div>
+          <div id="filter-code"><span class="tok-cmt">&lt;!-- Add a filter primitive to begin --&gt;</span></div>
+        </section>
+
+      </div>
+
+      <!-- ── Right column: pipeline ─────────────────────── -->
+      <section class="pipeline-panel">
+        <div class="pipeline-header">
+          <h2>Active Pipeline</h2>
+          <span id="pipeline-count" style="font-size:0.75rem;color:var(--text-muted)">0 steps</span>
+        </div>
+
+        <div id="pipeline-list">
+          <div class="pipeline-empty" id="pipeline-empty">
+            <span class="empty-icon">&#x2205;</span>
+            <span>No filters yet.</span>
+            <span>Click a chip to add one.</span>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /workspace -->
+
+  </div><!-- /demo-container -->
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

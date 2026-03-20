@@ -1,0 +1,1 @@
+{"id":"24-motion-path","title":"Motion Path Rider","category":"animation","difficulty":2,"tech":["vanilla"],"description":"Objects follow SVG path trajectories — the ultimate motion control.","svgElements":["animateMotion","mpath","path","circle"],"svgAttributes":["path","rotate","keyPoints","keyTimes","calcMode"]}

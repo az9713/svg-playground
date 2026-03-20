@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complexity Profiler — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Top action bar ──────────────────────────────────────── */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, color 0.18s;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: var(--bg);
+      border-color: var(--accent-hover);
+    }
+
+    .sample-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-left: 0.4rem;
+    }
+
+    /* ── Input textarea ──────────────────────────────────────── */
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.76rem;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.18s;
+      box-sizing: border-box;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .pane-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.5rem;
+    }
+
+    /* ── Main body: preview + sidebar ───────────────────────── */
+    .profiler-body {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    @media (max-width: 800px) {
+      .profiler-body { grid-template-columns: 1fr; }
+    }
+
+    /* ── SVG preview pane ────────────────────────────────────── */
+    .preview-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #preview-svg-host {
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #preview-svg-host svg {
+      max-width: 100%;
+      max-height: 480px;
+      width: auto;
+      height: auto;
+    }
+
+    .preview-placeholder {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* Heat overlay badges injected by JS */
+    .heat-ring {
+      pointer-events: none;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    /* ── Stats panel ─────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .stat-card .s-key {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-card .s-val {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-card .s-val.high { color: #f87171; }
+    .stat-card .s-val.med  { color: #facc15; }
+    .stat-card .s-val.low  { color: #4ade80; }
+
+    /* ── Element list ────────────────────────────────────────── */
+    .elem-list-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .elem-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .elem-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .elem-list::-webkit-scrollbar { width: 4px; }
+    .elem-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .elem-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+      font-size: 0.8rem;
+    }
+
+    .elem-item:last-child { border-bottom: none; }
+    .elem-item:hover { background: var(--bg); }
+    .elem-item.active { background: #00d4ff18; }
+
+    .elem-tag {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      min-width: 60px;
+    }
+
+    .elem-desc {
+      color: var(--text-muted);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.75rem;
+    }
+
+    .elem-score-bar-wrap {
+      width: 56px;
+      flex-shrink: 0;
+    }
+
+    .elem-score-bg {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .elem-score-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.2s;
+    }
+
+    .elem-score-num {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Score fill colors */
+    .score-low  { background: #4ade80; }
+    .score-med  { background: #facc15; }
+    .score-high { background: #f87171; }
+
+    /* ── Suggestions panel ───────────────────────────────────── */
+    .suggestions-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .suggestions-header {
+      padding: 0.6rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .suggestion-list {
+      list-style: none;
+      margin: 0;
+      padding: 0.5rem 0;
+    }
+
+    .suggestion-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .sug-icon {
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      margin-top: 0.1rem;
+    }
+
+    .no-suggestions {
+      padding: 0.75rem 0.85rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ── Heat map legend ─────────────────────────────────────── */
+    .heat-legend {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .hl-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .hl-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ── Tooltip ─────────────────────────────────────────────── */
+    #heat-tooltip {
+      position: fixed;
+      background: rgba(22, 33, 62, 0.97);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.8rem;
+      color: var(--text);
+      pointer-events: none;
+      display: none;
+      z-index: 1000;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      min-width: 180px;
+    }
+
+    #heat-tooltip .ht-tag { font-weight: 700; color: var(--accent); margin-bottom: 0.2rem; }
+    #heat-tooltip .ht-row { color: var(--text-muted); display: flex; justify-content: space-between; gap: 1rem; }
+    #heat-tooltip .ht-row span:last-child { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Complexity Profiler</h1>
+      <p>Visualize rendering cost per element — identify bottlenecks with heat-map overlays</p>
+    </header>
+
+    <!-- Input + actions -->
+    <div class="demo-area">
+      <div class="pane-label">SVG Source</div>
+      <textarea id="svg-input" placeholder="Paste your SVG here, or load a sample below…" spellcheck="false"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-top:0.75rem;align-items:center">
+        <button class="btn btn-primary" id="btn-profile">Profile</button>
+        <span class="sample-label">Load sample:</span>
+        <button class="btn" data-sample="simple">Simple</button>
+        <button class="btn" data-sample="complex">Complex</button>
+        <button class="btn" data-sample="filtered">With Filters</button>
+      </div>
+    </div>
+
+    <!-- Heat legend -->
+    <div class="demo-area" id="legend-area" style="display:none">
+      <div class="heat-legend">
+        <span style="font-size:0.78rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-right:.25rem">Heat map:</span>
+        <div class="hl-item"><div class="hl-swatch" style="background:#4ade80"></div>Low cost</div>
+        <div class="hl-item"><div class="hl-swatch" style="background:#facc15"></div>Medium cost</div>
+        <div class="hl-item"><div class="hl-swatch" style="background:#f87171"></div>High cost</div>
+        <div class="hl-item"><div class="hl-swatch" style="background:#c084fc"></div>Very high (filter/blur)</div>
+      </div>
+    </div>
+
+    <!-- Main profiler body: preview + sidebar -->
+    <div class="demo-area" id="profiler-main" style="display:none">
+      <div class="profiler-body">
+
+        <!-- SVG preview with heat overlay -->
+        <div>
+          <div class="pane-label">Annotated Preview <span id="hint-click" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted)">— click list items to highlight</span></div>
+          <div class="preview-wrap">
+            <div id="preview-svg-host">
+              <span class="preview-placeholder">Profile an SVG to see heat-map overlay</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+
+          <!-- Stats -->
+          <div>
+            <div class="pane-label">Summary</div>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="s-key">Total elements</div>
+                <div class="s-val" id="stat-total">—</div>
+              </div>
+              <div class="stat-card">
+                <div class="s-key">Path points</div>
+                <div class="s-val" id="stat-points">—</div>
+              </div>
+              <div class="stat-card">
+                <div class="s-key">Filter count</div>
+                <div class="s-val" id="stat-filters">—</div>
+              </div>
+              <div class="stat-card">
+                <div class="s-key">Render weight</div>
+                <div class="s-val" id="stat-weight">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Element list sorted by score -->
+          <div class="elem-list-wrap">
+            <div class="elem-list-header">
+              <span>Elements by cost</span>
+              <span id="elem-count-label"></span>
+            </div>
+            <ul class="elem-list" id="elem-list"></ul>
+          </div>
+
+          <!-- Simplify suggestions -->
+          <div class="suggestions-wrap">
+            <div class="suggestions-header">Simplify suggestions</div>
+            <ul class="suggestion-list" id="suggestion-list">
+              <li class="no-suggestions">Profile an SVG to get suggestions.</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tooltip -->
+  <div id="heat-tooltip">
+    <div class="ht-tag" id="ht-tag"></div>
+    <div class="ht-row"><span>Score:</span><span id="ht-score"></span></div>
+    <div class="ht-row"><span>Reason:</span><span id="ht-reason"></span></div>
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

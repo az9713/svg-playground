@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVG Playground — Interactive SVG Demos</title>
+  <link rel="stylesheet" href="shell/shell.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='none' stroke='%2300d4ff' stroke-width='2'/><path d='M10 20 L16 10 L22 20' fill='none' stroke='%2300d4ff' stroke-width='2'/></svg>">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="shell-nav">
+    <button id="back-btn" class="nav-btn" aria-label="Back to gallery">&larr; Gallery</button>
+    <div class="nav-brand">
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="var(--accent)" stroke-width="2"/>
+        <path d="M10 20 L16 10 L22 20" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="16" cy="16" r="3" fill="var(--accent)" opacity="0.6"/>
+      </svg>
+      <span>SVG Playground</span>
+    </div>
+    <div class="nav-spacer"></div>
+    <div class="nav-controls">
+      <select id="skin-select" class="skin-select" aria-label="Theme"></select>
+      <button id="inspector-toggle" class="nav-btn" aria-label="Toggle SVG Inspector" aria-pressed="false" title="SVG Inspector">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:middle;margin:-2px 2px 0 0">
+          <circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/>
+        </svg>Inspect
+      </button>
+      <button id="code-toggle" class="nav-btn" aria-label="Toggle code panel" aria-expanded="false">&lt;/&gt;</button>
+    </div>
+  </nav>
+
+  <!-- Hub / Gallery View -->
+  <div id="hub-view">
+    <div class="hub-header">
+      <h1>SVG Playground</h1>
+      <p>Interactive exhibits proving SVG is code, not just another image format.</p>
+    </div>
+
+    <div class="hub-controls">
+      <input type="search" id="demo-search" placeholder="Search demos..." aria-label="Search demos">
+      <select id="category-filter" aria-label="Filter by category">
+        <option value="all">All Categories</option>
+        <option value="core">Core Differentiators</option>
+        <option value="shapes-paths">Shapes & Paths</option>
+        <option value="paint-style">Paint & Style</option>
+        <option value="text">Text</option>
+        <option value="transforms">Transforms</option>
+        <option value="filters">Filters & Effects</option>
+        <option value="animation">Animation</option>
+        <option value="interactivity">Interactivity</option>
+        <option value="composability">Composability & Reuse</option>
+        <option value="data-driven">Data-Driven</option>
+        <option value="accessibility">Accessibility</option>
+        <option value="performance">Performance</option>
+        <option value="realism">Realism</option>
+        <option value="meta">Meta</option>
+      </select>
+    </div>
+
+    <div id="demo-grid"></div>
+  </div>
+
+  <!-- Demo View (hidden by default) -->
+  <div id="demo-view" class="hidden">
+    <div class="demo-frame-container">
+      <iframe id="demo-frame" title="Demo" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+    <div id="inspector-panel">
+      <div class="inspector-panel-header">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="1.8" style="vertical-align:middle;margin-right:4px">
+          <circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/>
+        </svg>
+        <span>SVG Inspector</span>
+        <span style="font-size:0.7rem;opacity:0.4;margin-left:auto">Click elements</span>
+      </div>
+      <div id="inspector-panel-content"></div>
+    </div>
+    <div id="code-panel">
+      <div class="code-panel-header">
+        <span>SVG Source</span>
+        <span style="font-size:0.75rem;opacity:0.5">Edit live</span>
+      </div>
+      <div id="code-panel-editor"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initShell, buildHub } from './shell/shell.js';
+    initShell();
+    buildHub();
+  </script>
+</body>
+</html>

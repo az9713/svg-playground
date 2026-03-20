@@ -1,0 +1,1 @@
+{"id":"41-gradient-painting","title":"Gradient Painting","category":"realism","difficulty":3,"tech":["vanilla"],"description":"Photorealistic artwork from hundreds of layered gradients — peel layers to see construction.","svgElements":["radialGradient","linearGradient","ellipse","circle","path"],"svgAttributes":["cx","cy","r","fx","fy","stop-color","stop-opacity","opacity"]}

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mesh Gradient Art — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding-bottom: 2rem;
+    }
+
+    /* ── Main layout ── */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 1060px;
+      align-items: start;
+    }
+
+    /* ── Canvas area ── */
+    .canvas-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .canvas-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
+
+    .canvas-label {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.4);
+      pointer-events: none;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ── Color points list ── */
+    .point-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .point-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .point-item:hover,
+    .point-item.active {
+      border-color: var(--accent);
+    }
+
+    .point-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+
+    .point-label {
+      font-size: 0.78rem;
+      color: var(--text);
+      flex: 1;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .point-remove {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.15s;
+    }
+
+    .point-remove:hover {
+      color: #ff6b6b;
+      border: none;
+    }
+
+    /* ── Slider rows ── */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .slider-row label span:last-child {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .color-row label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .color-row input[type="color"] {
+      width: 36px;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+      padding: 1px;
+    }
+
+    /* ── Preset buttons ── */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .preset-grid button {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: center;
+    }
+
+    .preset-grid button:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-grid button.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Action buttons ── */
+    .action-row {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .action-row button {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.5rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.76rem;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .action-row button:hover {
+      border-color: var(--accent);
+    }
+
+    .action-row button.primary {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    .action-row button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    /* ── Info / spec note ── */
+    .spec-note {
+      width: 100%;
+      max-width: 1060px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+    }
+
+    .spec-note h3 {
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .spec-note p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 0.4rem;
+    }
+
+    .spec-note p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* ── Code box ── */
+    .code-panel {
+      width: 100%;
+      max-width: 1060px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+    }
+
+    .code-panel h3 {
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .code-panel pre {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    .code-panel .kw  { color: #c792ea; }
+    .code-panel .tag { color: #80cbc4; }
+    .code-panel .att { color: #ffcb6b; }
+    .code-panel .val { color: #c3e88d; }
+    .code-panel .cmt { color: #546e7a; font-style: italic; }
+
+    /* ── Point handle on SVG ── */
+    .point-handle {
+      cursor: grab;
+    }
+    .point-handle:active {
+      cursor: grabbing;
+    }
+
+    @media (max-width: 720px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div class="demo-header">
+      <h1>Mesh Gradient Art</h1>
+      <p>Simulated SVG mesh gradients using overlapping radial gradients + Gaussian blur. Click canvas to place color points.</p>
+    </div>
+
+    <div class="main-layout">
+      <!-- Canvas -->
+      <div class="canvas-wrap" id="canvas-wrap">
+        <svg id="main-svg" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg" data-demo></svg>
+        <div class="canvas-label">click to add point · drag to move</div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- Presets -->
+        <div class="panel">
+          <div class="panel-title">Presets</div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </div>
+
+        <!-- Color points list -->
+        <div class="panel">
+          <div class="panel-title">Color Points</div>
+          <div class="point-list" id="point-list"></div>
+        </div>
+
+        <!-- Selected point controls -->
+        <div class="panel" id="point-controls" style="display:none">
+          <div class="panel-title">Selected Point</div>
+          <div class="color-row">
+            <label>Color</label>
+            <input type="color" id="pt-color" value="#ff0000">
+          </div>
+          <div class="slider-row">
+            <label><span>Opacity</span><span id="pt-opacity-val">0.85</span></label>
+            <input type="range" id="pt-opacity" min="0.1" max="1" step="0.01" value="0.85">
+          </div>
+          <div class="slider-row">
+            <label><span>Radius</span><span id="pt-radius-val">45%</span></label>
+            <input type="range" id="pt-radius" min="10" max="90" step="1" value="45">
+          </div>
+        </div>
+
+        <!-- Global controls -->
+        <div class="panel">
+          <div class="panel-title">Global Settings</div>
+          <div class="slider-row">
+            <label><span>Blur Amount</span><span id="blur-val">40</span></label>
+            <input type="range" id="blur-slider" min="5" max="120" step="1" value="40">
+          </div>
+          <div class="action-row">
+            <button id="btn-export" class="primary">Export SVG</button>
+            <button id="btn-clear">Clear All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG2 spec note -->
+    <div class="spec-note">
+      <h3>SVG2 Mesh Gradient Spec — Browser Support Note</h3>
+      <p>The SVG2 specification defines <code>&lt;meshgradient&gt;</code>, <code>&lt;meshrow&gt;</code>, and <code>&lt;meshpatch&gt;</code> elements for true Coons patch mesh gradients. These provide photorealistic smooth color fields using bicubic interpolation across a grid of control points — similar to Adobe Illustrator's mesh gradient tool.</p>
+      <p>As of 2026, browser support remains limited: only experimental implementations exist behind flags. This demo simulates the visual effect using multiple <code>&lt;radialGradient&gt;</code> elements with <code>&lt;feGaussianBlur&gt;</code> blending — achieving a similar organic look. See below for what real mesh gradient SVG markup looks like.</p>
+    </div>
+
+    <!-- Real mesh gradient syntax example -->
+    <div class="code-panel">
+      <h3>Real SVG2 Mesh Gradient Syntax (spec — limited browser support)</h3>
+      <pre id="mesh-syntax-code"></pre>
+    </div>
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

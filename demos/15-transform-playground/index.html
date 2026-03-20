@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transform Playground — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Page layout ─────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    /* ── Left column ─────────────────────────────────────────── */
+    .display-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .svg-wrap {
+      background: #0a0a18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #main-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Matrix display ──────────────────────────────────────── */
+    .matrix-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      width: fit-content;
+      margin: 0 auto;
+    }
+
+    .matrix-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.6rem;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+      text-align: center;
+      min-width: 68px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .matrix-cell.changed {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .matrix-cell.identity {
+      color: var(--text-muted);
+      opacity: 0.55;
+    }
+
+    .matrix-bracket {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bracket {
+      font-size: 2.8rem;
+      line-height: 1;
+      color: var(--text-muted);
+      font-weight: 100;
+      user-select: none;
+      margin-top: -2px;
+    }
+
+    /* ── Transform order list ────────────────────────────────── */
+    .order-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 0.25rem;
+    }
+
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.6rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: grab;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      user-select: none;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .order-item:active {
+      cursor: grabbing;
+    }
+
+    .order-item.drag-over {
+      border-color: var(--accent);
+      background: rgba(0, 212, 255, 0.06);
+    }
+
+    .order-item.dragging {
+      opacity: 0.35;
+    }
+
+    .order-item .op-badge {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      background: var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .order-item .op-value {
+      flex: 1;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .order-item .drag-handle {
+      color: var(--border);
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Right column: controls ──────────────────────────────── */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .control-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+      margin-bottom: 0.1rem;
+    }
+
+    /* Slider rows */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 52px;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .slider-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-size: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text);
+      text-align: right;
+    }
+
+    /* Sub-label for rotate center */
+    .subsection {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      opacity: 0.7;
+      margin-top: -0.2rem;
+      margin-bottom: 0.1rem;
+    }
+
+    /* Preset buttons */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.5rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      text-align: center;
+      transition: border-color 0.15s, color 0.15s;
+      line-height: 1.3;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .reset-btn {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.45rem 1rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .reset-btn:hover {
+      border-color: #ff6b6b;
+      color: #ff6b6b;
+    }
+
+    /* ── Live output ─────────────────────────────────────────── */
+    .code-output {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    #live-code {
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.6;
+      padding: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    #live-code .tok-attr  { color: #b5cea8; }
+    #live-code .tok-val   { color: #ce9178; }
+    #live-code .tok-punc  { color: var(--text-muted); }
+    #live-code .tok-fn    { color: #7ec8e3; }
+
+    /* ── Legend ──────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-swatch {
+      width: 20px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-swatch.ghost {
+      background: repeating-linear-gradient(
+        to right,
+        #4a5a8a 0, #4a5a8a 4px,
+        transparent 4px, transparent 8px
+      );
+    }
+
+    .legend-swatch.solid {
+      background: #00d4ff;
+    }
+
+    .legend-swatch.origin {
+      background: #ffaa00;
+    }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Transform Playground</h1>
+      <p>Adjust sliders to translate, rotate, scale, and skew — drag to reorder transforms and watch the matrix update live.</p>
+    </div>
+
+    <div class="main-grid">
+
+      <!-- ══ LEFT: Display ══════════════════════════════════════ -->
+      <div class="display-col">
+
+        <!-- Legend -->
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-swatch ghost"></div>
+            <span>original (ghost)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch solid"></div>
+            <span>transformed</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch origin"></div>
+            <span>transform-origin crosshair</span>
+          </div>
+        </div>
+
+        <!-- SVG canvas -->
+        <div class="svg-wrap demo-area" style="padding: 0;">
+          <svg
+            id="main-svg"
+            class="demo-svg"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="-260 -260 520 520"
+          >
+            <!-- ── Background ───────────────────────────────────── -->
+            <rect x="-260" y="-260" width="520" height="520" fill="#0a0a18"/>
+
+            <!-- ── Coordinate grid ─────────────────────────────── -->
+            <g id="grid" stroke="#141428" stroke-width="1">
+              <!-- Vertical lines every 40 units -->
+              <line x1="-240" y1="-260" x2="-240" y2="260"/>
+              <line x1="-200" y1="-260" x2="-200" y2="260"/>
+              <line x1="-160" y1="-260" x2="-160" y2="260"/>
+              <line x1="-120" y1="-260" x2="-120" y2="260"/>
+              <line x1="-80"  y1="-260" x2="-80"  y2="260"/>
+              <line x1="-40"  y1="-260" x2="-40"  y2="260"/>
+              <line x1="40"   y1="-260" x2="40"   y2="260"/>
+              <line x1="80"   y1="-260" x2="80"   y2="260"/>
+              <line x1="120"  y1="-260" x2="120"  y2="260"/>
+              <line x1="160"  y1="-260" x2="160"  y2="260"/>
+              <line x1="200"  y1="-260" x2="200"  y2="260"/>
+              <line x1="240"  y1="-260" x2="240"  y2="260"/>
+              <!-- Horizontal lines every 40 units -->
+              <line x1="-260" y1="-240" x2="260" y2="-240"/>
+              <line x1="-260" y1="-200" x2="260" y2="-200"/>
+              <line x1="-260" y1="-160" x2="260" y2="-160"/>
+              <line x1="-260" y1="-120" x2="260" y2="-120"/>
+              <line x1="-260" y1="-80"  x2="260" y2="-80"/>
+              <line x1="-260" y1="-40"  x2="260" y2="-40"/>
+              <line x1="-260" y1="40"   x2="260" y2="40"/>
+              <line x1="-260" y1="80"   x2="260" y2="80"/>
+              <line x1="-260" y1="120"  x2="260" y2="120"/>
+              <line x1="-260" y1="160"  x2="260" y2="160"/>
+              <line x1="-260" y1="200"  x2="260" y2="200"/>
+              <line x1="-260" y1="240"  x2="260" y2="240"/>
+            </g>
+
+            <!-- Axes -->
+            <g stroke="#1e2040" stroke-width="1.5">
+              <line x1="0" y1="-260" x2="0" y2="260"/>
+              <line x1="-260" y1="0" x2="260" y2="0"/>
+            </g>
+
+            <!-- Axis tick labels -->
+            <g font-family="'Cascadia Code','Fira Code',monospace" font-size="8" fill="#1e2a3a">
+              <text x="-242" y="-2" text-anchor="middle">-240</text>
+              <text x="-202" y="-2" text-anchor="middle">-200</text>
+              <text x="42"   y="-2">40</text>
+              <text x="82"   y="-2">80</text>
+              <text x="122"  y="-2">120</text>
+              <text x="2"    y="-243">-240</text>
+              <text x="2"    y="245">240</text>
+            </g>
+
+            <!-- ── Ghost shape (original position, always at origin) ── -->
+            <g id="ghost-shape" opacity="0.35">
+              <!-- House body -->
+              <rect x="-45" y="-20" width="90" height="65"
+                fill="none" stroke="#4a5a8a" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <!-- Roof -->
+              <polygon points="0,-70 -55,-20 55,-20"
+                fill="none" stroke="#4a5a8a" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <!-- Door -->
+              <rect x="-15" y="20" width="30" height="45"
+                fill="none" stroke="#4a5a8a" stroke-width="1" stroke-dasharray="4 3"/>
+              <!-- Left window -->
+              <rect x="-42" y="-10" width="26" height="20" rx="2"
+                fill="none" stroke="#4a5a8a" stroke-width="1" stroke-dasharray="4 3"/>
+              <!-- Right window -->
+              <rect x="16" y="-10" width="26" height="20" rx="2"
+                fill="none" stroke="#4a5a8a" stroke-width="1" stroke-dasharray="4 3"/>
+            </g>
+
+            <!-- ── Transformed shape ───────────────────────────────── -->
+            <g id="transformed-shape">
+              <!-- House body -->
+              <rect x="-45" y="-20" width="90" height="65"
+                fill="#1a2550" stroke="#00d4ff" stroke-width="1.5"/>
+              <!-- Roof -->
+              <polygon points="0,-70 -55,-20 55,-20"
+                fill="#1e2d60" stroke="#00d4ff" stroke-width="1.5"/>
+              <!-- Door -->
+              <rect x="-15" y="20" width="30" height="45"
+                fill="#0f1830" stroke="#00a0cc" stroke-width="1"/>
+              <!-- Door knob -->
+              <circle cx="11" cy="44" r="3" fill="#ffcc44"/>
+              <!-- Left window -->
+              <rect x="-42" y="-10" width="26" height="20" rx="2"
+                fill="#0d1a3a" stroke="#3a7ab0" stroke-width="1"/>
+              <!-- Left window panes -->
+              <line x1="-29" y1="-10" x2="-29" y2="10" stroke="#3a7ab0" stroke-width="0.8"/>
+              <line x1="-42" y1="0"   x2="-16" y2="0"  stroke="#3a7ab0" stroke-width="0.8"/>
+              <!-- Right window -->
+              <rect x="16" y="-10" width="26" height="20" rx="2"
+                fill="#0d1a3a" stroke="#3a7ab0" stroke-width="1"/>
+              <!-- Right window panes -->
+              <line x1="29" y1="-10" x2="29" y2="10"  stroke="#3a7ab0" stroke-width="0.8"/>
+              <line x1="16" y1="0"   x2="42" y2="0"   stroke="#3a7ab0" stroke-width="0.8"/>
+              <!-- Chimney -->
+              <rect x="22" y="-65" width="14" height="30"
+                fill="#1e2d60" stroke="#00d4ff" stroke-width="1"/>
+              <!-- Smoke -->
+              <circle cx="29" cy="-70" r="5" fill="#141428" opacity="0.6"/>
+              <circle cx="25" cy="-78" r="3.5" fill="#141428" opacity="0.4"/>
+            </g>
+
+            <!-- ── Transform-origin crosshair (updated by JS) ──────── -->
+            <g id="origin-crosshair">
+              <line id="origin-h" x1="-12" y1="0" x2="12" y2="0"
+                stroke="#ffaa00" stroke-width="1.5" opacity="0.9"/>
+              <line id="origin-v" x1="0" y1="-12" x2="0" y2="12"
+                stroke="#ffaa00" stroke-width="1.5" opacity="0.9"/>
+              <circle cx="0" cy="0" r="3"
+                fill="none" stroke="#ffaa00" stroke-width="1.5" opacity="0.9"/>
+            </g>
+
+            <!-- ── World origin marker ─────────────────────────────── -->
+            <g>
+              <circle cx="0" cy="0" r="2.5" fill="#4ade80" opacity="0.7"/>
+              <text x="4" y="-4" font-family="monospace" font-size="7"
+                fill="#4ade80" opacity="0.7">(0,0)</text>
+            </g>
+
+          </svg>
+        </div>
+
+        <!-- Matrix display -->
+        <div class="matrix-wrap">
+          <div class="section-title">Computed transformation matrix (3x3)</div>
+          <div class="matrix-bracket">
+            <span class="bracket">[</span>
+            <div class="matrix-grid" id="matrix-grid">
+              <!-- 9 cells filled by JS — row-major: a b 0 / c d 0 / e f 1 -->
+              <div class="matrix-cell" id="mc-a">1</div>
+              <div class="matrix-cell" id="mc-b">0</div>
+              <div class="matrix-cell" id="mc-0a">0</div>
+              <div class="matrix-cell" id="mc-c">0</div>
+              <div class="matrix-cell" id="mc-d">1</div>
+              <div class="matrix-cell" id="mc-0b">0</div>
+              <div class="matrix-cell" id="mc-e">0</div>
+              <div class="matrix-cell" id="mc-f">0</div>
+              <div class="matrix-cell" id="mc-1">1</div>
+            </div>
+            <span class="bracket">]</span>
+          </div>
+          <div style="font-size:0.7rem; color: var(--text-muted); text-align:center; margin-top:0.2rem;">
+            matrix(a, b, c, d, e, f) &mdash; columns are x-axis, y-axis, translation
+          </div>
+        </div>
+
+        <!-- Transform order list -->
+        <div class="control-section">
+          <div class="section-title">Transform order (drag to reorder — order matters!)</div>
+          <ul class="order-list" id="order-list">
+            <!-- Items injected by JS -->
+          </ul>
+        </div>
+
+        <!-- Live code output -->
+        <div class="code-output">
+          <div class="section-title">Live SVG attribute</div>
+          <div id="live-code"></div>
+        </div>
+
+      </div><!-- /.display-col -->
+
+      <!-- ══ RIGHT: Controls ══════════════════════════════════════ -->
+      <div class="controls-col">
+
+        <!-- Translate -->
+        <div class="control-section">
+          <div class="section-title">translate(x, y)</div>
+
+          <div class="slider-row">
+            <label for="tx">tx</label>
+            <input type="range" id="tx" min="-200" max="200" step="1" value="0">
+            <span class="slider-val" id="tx-val">0</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="ty">ty</label>
+            <input type="range" id="ty" min="-200" max="200" step="1" value="0">
+            <span class="slider-val" id="ty-val">0</span>
+          </div>
+        </div>
+
+        <!-- Rotate -->
+        <div class="control-section">
+          <div class="section-title">rotate(angle, cx, cy)</div>
+
+          <div class="slider-row">
+            <label for="ra">angle</label>
+            <input type="range" id="ra" min="0" max="360" step="1" value="0">
+            <span class="slider-val" id="ra-val">0</span>
+          </div>
+
+          <div class="subsection">Optional rotation center (moves the origin crosshair)</div>
+
+          <div class="slider-row">
+            <label for="rcx">cx</label>
+            <input type="range" id="rcx" min="-200" max="200" step="1" value="0">
+            <span class="slider-val" id="rcx-val">0</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="rcy">cy</label>
+            <input type="range" id="rcy" min="-200" max="200" step="1" value="0">
+            <span class="slider-val" id="rcy-val">0</span>
+          </div>
+        </div>
+
+        <!-- Scale -->
+        <div class="control-section">
+          <div class="section-title">scale(sx, sy)</div>
+
+          <div class="slider-row">
+            <label for="sx">sx</label>
+            <input type="range" id="sx" min="0.1" max="3.0" step="0.05" value="1">
+            <span class="slider-val" id="sx-val">1.00</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="sy">sy</label>
+            <input type="range" id="sy" min="0.1" max="3.0" step="0.05" value="1">
+            <span class="slider-val" id="sy-val">1.00</span>
+          </div>
+        </div>
+
+        <!-- Skew -->
+        <div class="control-section">
+          <div class="section-title">skewX / skewY</div>
+
+          <div class="slider-row">
+            <label for="skx">skewX</label>
+            <input type="range" id="skx" min="-60" max="60" step="1" value="0">
+            <span class="slider-val" id="skx-val">0</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="sky">skewY</label>
+            <input type="range" id="sky" min="-60" max="60" step="1" value="0">
+            <span class="slider-val" id="sky-val">0</span>
+          </div>
+        </div>
+
+        <!-- Presets -->
+        <div class="control-section">
+          <div class="section-title">Presets</div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-preset="flip-h">Flip Horizontal</button>
+            <button class="preset-btn" data-preset="rotate45">Rotate 45°</button>
+            <button class="preset-btn" data-preset="zoom2x">Zoom 2x</button>
+            <button class="preset-btn" data-preset="italic">Italic Skew</button>
+          </div>
+          <button class="reset-btn" id="reset-btn">Reset All</button>
+        </div>
+
+      </div><!-- /.controls-col -->
+
+    </div><!-- /.main-grid -->
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

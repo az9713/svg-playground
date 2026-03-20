@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text on Path — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .svg-wrapper {
+      width: 100%;
+      background: #0d0d1a;
+      border-radius: var(--radius) var(--radius) 0 0;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      cursor: crosshair;
+    }
+
+    .svg-wrapper svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Drag handle hint on the text */
+    .demo-svg text {
+      cursor: ew-resize;
+    }
+
+    .controls-panel {
+      width: 100%;
+      background: var(--bg-surface);
+      border-radius: 0 0 var(--radius) var(--radius);
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.25rem;
+      align-items: center;
+    }
+
+    .control-row.presets {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .control-row.code-row {
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+    }
+
+    .control-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      min-width: 80px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .control-group input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .control-group input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.6rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      width: 200px;
+      transition: border-color 0.2s;
+    }
+
+    .control-group input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .control-group input[type="color"] {
+      width: 32px;
+      height: 28px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    .control-group select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .control-group select:hover,
+    .control-group select:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .value-badge {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.7rem;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    .flow-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.85rem;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+      font-weight: 600;
+    }
+
+    .flow-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .flow-btn.active {
+      background: #ff6b9d;
+      border-color: #ff6b9d;
+      color: #fff;
+    }
+
+    .code-output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.65rem 0.85rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      color: var(--text-muted);
+      width: 100%;
+      line-height: 1.6;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .code-output .attr-name  { color: #79c0ff; }
+    .code-output .attr-value { color: #a5d6ff; }
+    .code-output .tag        { color: #7ee787; }
+    .code-output .comment    { color: #555577; }
+
+    .section-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+
+    /* Drag overlay indicator */
+    .drag-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div class="demo-header">
+      <h1>Text on Path</h1>
+      <p>Drag text along the curve, pick a path preset, and tweak every attribute live.</p>
+    </div>
+
+    <div class="demo-area">
+      <div class="svg-wrapper">
+        <svg
+          class="demo-svg"
+          viewBox="0 0 800 500"
+          xmlns="http://www.w3.org/2000/svg"
+          id="main-svg"
+        >
+          <defs>
+            <path id="text-path" d="" />
+          </defs>
+
+          <!-- Visible guide path -->
+          <use
+            href="#text-path"
+            fill="none"
+            stroke="#334"
+            stroke-width="1.5"
+            stroke-dasharray="6 4"
+            id="guide-path-display"
+          />
+
+          <!-- The text on path -->
+          <text
+            id="demo-text"
+            font-size="22"
+            fill="#00d4ff"
+            stroke="none"
+            stroke-width="0"
+            font-family="sans-serif"
+            letter-spacing="0"
+          >
+            <textPath
+              id="demo-textpath"
+              href="#text-path"
+              startOffset="0%"
+              textLength=""
+              lengthAdjust="spacing"
+            >SVG text flowing along a beautiful curve</textPath>
+          </text>
+        </svg>
+        <div class="drag-hint">drag text to offset</div>
+      </div>
+
+      <div class="controls-panel">
+
+        <!-- Path presets -->
+        <div class="control-row presets">
+          <span class="control-label section-title">Path</span>
+          <button class="preset-btn active" data-preset="wave">Wave</button>
+          <button class="preset-btn" data-preset="circle">Circle</button>
+          <button class="preset-btn" data-preset="arch">Arch</button>
+          <button class="preset-btn" data-preset="spiral">Spiral</button>
+          <button class="preset-btn" data-preset="heart">Heart</button>
+          <button class="preset-btn" data-preset="zigzag">Zigzag</button>
+        </div>
+
+        <!-- startOffset + Flow -->
+        <div class="control-row">
+          <div class="control-group">
+            <label for="offset-slider">startOffset</label>
+            <input type="range" id="offset-slider" min="0" max="100" value="0" step="0.5">
+            <span class="value-badge" id="offset-val">0%</span>
+          </div>
+          <button class="flow-btn" id="flow-btn">&#9654; Flow</button>
+        </div>
+
+        <!-- Text content -->
+        <div class="control-row">
+          <div class="control-group">
+            <label for="text-input">Text</label>
+            <input type="text" id="text-input" value="SVG text flowing along a beautiful curve">
+          </div>
+        </div>
+
+        <!-- Font size + family -->
+        <div class="control-row">
+          <div class="control-group">
+            <label for="font-size-slider">Font size</label>
+            <input type="range" id="font-size-slider" min="8" max="60" value="22" step="1">
+            <span class="value-badge" id="font-size-val">22</span>
+          </div>
+          <div class="control-group">
+            <label for="font-family-select">Family</label>
+            <select id="font-family-select">
+              <option value="sans-serif" selected>sans-serif</option>
+              <option value="serif">serif</option>
+              <option value="monospace">monospace</option>
+              <option value="cursive">cursive</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Courier New', monospace">Courier New</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="letter-spacing-slider">Letter spacing</label>
+            <input type="range" id="letter-spacing-slider" min="-5" max="20" value="0" step="0.5">
+            <span class="value-badge" id="letter-spacing-val">0</span>
+          </div>
+        </div>
+
+        <!-- textLength + lengthAdjust -->
+        <div class="control-row">
+          <div class="control-group">
+            <label for="text-length-slider">textLength</label>
+            <input type="range" id="text-length-slider" min="0" max="800" value="0" step="5">
+            <span class="value-badge" id="text-length-val">auto</span>
+          </div>
+          <div class="control-group">
+            <label for="length-adjust-select">lengthAdjust</label>
+            <select id="length-adjust-select">
+              <option value="spacing" selected>spacing</option>
+              <option value="spacingAndGlyphs">spacingAndGlyphs</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Colors -->
+        <div class="control-row">
+          <div class="control-group">
+            <label for="fill-color">Fill</label>
+            <input type="color" id="fill-color" value="#00d4ff">
+          </div>
+          <div class="control-group">
+            <label for="stroke-color">Stroke</label>
+            <input type="color" id="stroke-color" value="#000000">
+          </div>
+          <div class="control-group">
+            <label for="stroke-width-slider">Stroke width</label>
+            <input type="range" id="stroke-width-slider" min="0" max="5" value="0" step="0.25">
+            <span class="value-badge" id="stroke-width-val">0</span>
+          </div>
+        </div>
+
+        <!-- SVG code output -->
+        <div class="control-row code-row">
+          <pre class="code-output" id="code-output" aria-label="Live SVG code"></pre>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

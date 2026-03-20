@@ -1,0 +1,1 @@
+{"id":"38-svg-optimizer","title":"SVG Optimizer","category":"performance","difficulty":2,"tech":["vanilla"],"description":"Paste SVG, see optimized output — remove metadata, simplify paths, compare file sizes.","svgElements":["svg"],"svgAttributes":[]}

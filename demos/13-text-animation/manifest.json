@@ -1,0 +1,1 @@
+{"id":"13-text-animation","title":"Text Animation","category":"text","difficulty":2,"tech":["vanilla"],"description":"Animate SVG text — stroke drawing, letter reveals, typing effects, all with CSS and SMIL.","svgElements":["text","tspan","textPath","animate"],"svgAttributes":["stroke-dasharray","stroke-dashoffset","opacity","font-size"]}

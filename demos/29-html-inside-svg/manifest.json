@@ -1,0 +1,1 @@
+{"id":"29-html-inside-svg","title":"HTML Inside SVG","category":"interactivity","difficulty":2,"tech":["vanilla"],"description":"foreignObject: embed HTML forms, video, and rich content inside vector graphics.","svgElements":["foreignObject","svg","rect","circle"],"svgAttributes":["x","y","width","height","requiredExtensions"]}

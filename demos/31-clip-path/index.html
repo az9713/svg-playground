@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clip Path Sculptor — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ──────────────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 980px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Shape selector row ───────────────────────────────────────────────── */
+    .shape-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shape-selector-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-right: 0.25rem;
+    }
+
+    .btn-group {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .btn-group button {
+      background: var(--bg);
+      border: none;
+      border-right: 1px solid var(--border);
+      padding: 0.35rem 0.85rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-group button:last-child {
+      border-right: none;
+    }
+
+    .btn-group button:hover {
+      background: var(--bg-surface);
+      color: var(--text);
+    }
+
+    .btn-group button.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    /* ── SVG stage ───────────────────────────────────────────────────────── */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #0d0d1f;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+
+    #previewSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Shape-specific controls panel ──────────────────────────────────── */
+    .shape-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.2rem;
+      align-items: center;
+      padding: 0.85rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 3.5rem;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .control-row label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .control-row input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent);
+    }
+
+    .control-row .val {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--text);
+      min-width: 3ch;
+    }
+
+    .control-row input[type="text"] {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.5rem;
+      color: var(--text);
+      font-size: 0.82rem;
+      width: 160px;
+      transition: border-color 0.15s;
+    }
+
+    .control-row input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* ── Toggle controls (options row) ──────────────────────────────────── */
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.1rem;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toggle-group label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.7rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .toggle-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    .units-btn-group {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .units-btn-group button {
+      background: var(--bg);
+      border: none;
+      border-right: 1px solid var(--border);
+      padding: 0.3rem 0.65rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .units-btn-group button:last-child {
+      border-right: none;
+    }
+
+    .units-btn-group button.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    /* ── Code output ─────────────────────────────────────────────────────── */
+    .code-section {
+      width: 100%;
+    }
+
+    .code-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .code-section-header span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .copy-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.7;
+      cursor: pointer;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .copy-hint:hover {
+      opacity: 1;
+      color: var(--text);
+    }
+
+    .copy-hint.copied {
+      color: #4cff9f;
+      opacity: 1;
+    }
+
+    .info-box {
+      cursor: pointer;
+      transition: border-color 0.15s;
+      color: var(--text);
+      line-height: 1.8;
+      user-select: none;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .info-box:hover {
+      border-color: var(--accent);
+    }
+
+    /* Syntax colours */
+    .tok-tag     { color: #ff79c6; }
+    .tok-attr    { color: var(--accent); }
+    .tok-eq      { color: var(--text-muted); }
+    .tok-val     { color: #f1fa8c; }
+    .tok-close   { color: #ff79c6; }
+    .tok-comment { color: #666688; font-style: italic; }
+    .tok-indent  { display: inline-block; width: 1.4em; }
+
+    /* ── Hint strip ──────────────────────────────────────────────────────── */
+    .hint-strip {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .hint-strip strong {
+      color: var(--accent);
+    }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .control-row input[type="range"] {
+        width: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Clip Path Sculptor</h1>
+      <p>Clip SVG content to any shape — circles, polygons, text, and custom paths as masks.</p>
+    </div>
+
+    <!-- Shape selector -->
+    <div class="demo-area">
+      <div class="shape-selector">
+        <span class="shape-selector-label">Clip Shape</span>
+        <div class="btn-group" id="shapeGroup">
+          <button class="active" data-shape="circle">Circle</button>
+          <button data-shape="rect">Rectangle</button>
+          <button data-shape="star">Star</button>
+          <button data-shape="text">Text</button>
+          <button data-shape="heart">Heart</button>
+          <button data-shape="polygon">Polygon</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG preview -->
+    <div class="demo-area">
+      <div class="stage-wrapper">
+        <!--
+          Main SVG canvas. viewBox: 0 0 640 360.
+          Contains:
+            - defs: gradient fills, the active clipPath
+            - background scene: colorful layered shapes
+            - clipped group: the scene clipped by the active clipPath
+            - overlay group: dashed boundary showing the clip region
+        -->
+        <svg
+          id="previewSvg"
+          class="demo-svg"
+          viewBox="0 0 640 360"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-label="Clip path preview"
+        >
+          <defs>
+            <!-- Scene gradients -->
+            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%"   stop-color="#0f0c29"/>
+              <stop offset="50%"  stop-color="#302b63"/>
+              <stop offset="100%" stop-color="#24243e"/>
+            </linearGradient>
+
+            <radialGradient id="sun" cx="0.28" cy="0.3" r="0.35">
+              <stop offset="0%"   stop-color="#ffe082"/>
+              <stop offset="60%"  stop-color="#ff8f00" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#ff6f00" stop-opacity="0"/>
+            </radialGradient>
+
+            <linearGradient id="wave1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00b4d8"/>
+              <stop offset="100%" stop-color="#0077b6"/>
+            </linearGradient>
+
+            <linearGradient id="wave2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#48cae4"/>
+              <stop offset="100%" stop-color="#00b4d8"/>
+            </linearGradient>
+
+            <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0%"   stop-color="#e0e0ff"/>
+              <stop offset="70%"  stop-color="#a0a0cc"/>
+              <stop offset="100%" stop-color="#6060aa" stop-opacity="0"/>
+            </radialGradient>
+
+            <!-- The active clip path — content updated by JS -->
+            <clipPath id="activeClip">
+              <circle cx="320" cy="180" r="130"/>
+            </clipPath>
+          </defs>
+
+          <!-- ── Full scene (unclipped) as faint background ────────────── -->
+          <g id="bgScene" opacity="0.18">
+            <!-- Sky gradient -->
+            <rect x="0" y="0" width="640" height="360" fill="url(#bgGrad)"/>
+            <!-- Sun glow -->
+            <rect x="0" y="0" width="640" height="360" fill="url(#sun)"/>
+            <!-- Mountains -->
+            <polygon points="0,260 80,140 160,240 240,120 320,220 400,100 480,200 560,130 640,220 640,360 0,360"
+                     fill="#1a1a3a"/>
+            <!-- Waves -->
+            <rect x="0" y="280" width="640" height="80" fill="url(#wave1)"/>
+            <ellipse cx="160" cy="280" rx="180" ry="24" fill="url(#wave2)" opacity="0.8"/>
+            <ellipse cx="480" cy="285" rx="200" ry="20" fill="url(#wave2)" opacity="0.7"/>
+            <!-- Stars -->
+            <circle cx="80"  cy="40"  r="1.5" fill="white" opacity="0.9"/>
+            <circle cx="200" cy="20"  r="1"   fill="white" opacity="0.7"/>
+            <circle cx="340" cy="35"  r="2"   fill="white" opacity="0.8"/>
+            <circle cx="460" cy="15"  r="1.5" fill="white" opacity="0.9"/>
+            <circle cx="580" cy="50"  r="1"   fill="white" opacity="0.6"/>
+            <circle cx="120" cy="70"  r="1"   fill="white" opacity="0.5"/>
+            <circle cx="510" cy="80"  r="1.5" fill="white" opacity="0.7"/>
+          </g>
+
+          <!-- ── Clipped group: same scene, fully visible, clipped ──────── -->
+          <g id="clippedScene" clip-path="url(#activeClip)">
+            <!-- Sky -->
+            <rect x="0" y="0" width="640" height="360" fill="url(#bgGrad)"/>
+            <!-- Sun glow -->
+            <rect x="0" y="0" width="640" height="360" fill="url(#sun)"/>
+            <!-- Moon -->
+            <circle cx="520" cy="70" r="40" fill="url(#moonGlow)"/>
+            <circle cx="535" cy="62" r="35" fill="#1a1a32"/>
+            <!-- Stars -->
+            <circle cx="80"  cy="40"  r="1.5" fill="white" opacity="0.9"/>
+            <circle cx="200" cy="20"  r="1"   fill="white" opacity="0.7"/>
+            <circle cx="340" cy="35"  r="2"   fill="white" opacity="0.8"/>
+            <circle cx="460" cy="15"  r="1.5" fill="white" opacity="0.9"/>
+            <circle cx="580" cy="50"  r="1"   fill="white" opacity="0.6"/>
+            <circle cx="120" cy="70"  r="1"   fill="white" opacity="0.5"/>
+            <circle cx="510" cy="80"  r="1.5" fill="white" opacity="0.7"/>
+            <circle cx="290" cy="55"  r="1"   fill="white" opacity="0.8"/>
+            <circle cx="150" cy="90"  r="1.5" fill="white" opacity="0.6"/>
+            <!-- Aurora bands -->
+            <path d="M -20 130 Q 160 90 320 140 Q 480 185 660 120" stroke="#00ffcc" stroke-width="18"
+                  fill="none" opacity="0.25" stroke-linecap="round"/>
+            <path d="M -20 160 Q 160 110 320 170 Q 480 215 660 150" stroke="#aa44ff" stroke-width="12"
+                  fill="none" opacity="0.2" stroke-linecap="round"/>
+            <!-- Mountains -->
+            <polygon points="0,260 80,140 160,240 240,120 320,220 400,100 480,200 560,130 640,220 640,360 0,360"
+                     fill="#1a1a3a"/>
+            <!-- Snow caps -->
+            <polygon points="80,140 95,165 65,165" fill="white" opacity="0.7"/>
+            <polygon points="240,120 258,150 222,150" fill="white" opacity="0.7"/>
+            <polygon points="400,100 420,132 380,132" fill="white" opacity="0.7"/>
+            <polygon points="560,130 577,158 543,158" fill="white" opacity="0.7"/>
+            <!-- Ocean -->
+            <rect x="0" y="270" width="640" height="90" fill="url(#wave1)"/>
+            <!-- Wave highlights -->
+            <path d="M 0 278 Q 80 268 160 278 Q 240 288 320 278 Q 400 268 480 278 Q 560 288 640 278"
+                  stroke="#90e0f3" stroke-width="2" fill="none" opacity="0.5"/>
+            <path d="M 0 298 Q 80 288 160 298 Q 240 308 320 298 Q 400 288 480 298 Q 560 308 640 298"
+                  stroke="#90e0f3" stroke-width="1.5" fill="none" opacity="0.35"/>
+            <!-- Reflection -->
+            <ellipse cx="320" cy="300" rx="80" ry="12" fill="#ffe082" opacity="0.2"/>
+            <!-- Foreground silhouette -->
+            <rect x="0" y="330" width="640" height="30" fill="#0d0d1f"/>
+            <!-- Trees -->
+            <polygon points="30,330 38,295 46,330"  fill="#0d1520"/>
+            <polygon points="55,330 65,285 75,330"  fill="#0d1520"/>
+            <polygon points="565,330 575,290 585,330" fill="#0d1520"/>
+            <polygon points="595,330 608,300 621,330" fill="#0d1520"/>
+          </g>
+
+          <!-- ── Clip boundary overlay ───────────────────────────────────── -->
+          <g id="clipOverlay" opacity="1">
+            <!-- Dashed outline of the clip shape — updated by JS -->
+            <path id="clipOutlinePath"
+                  d=""
+                  fill="none"
+                  stroke="var(--accent)"
+                  stroke-width="1.5"
+                  stroke-dasharray="6 4"
+                  opacity="0.75"
+                  pointer-events="none"/>
+            <!-- Corner label -->
+            <text id="clipLabel"
+                  x="0" y="0"
+                  font-family="'Segoe UI',system-ui,sans-serif"
+                  font-size="10"
+                  fill="var(--accent)"
+                  opacity="0.6"
+                  pointer-events="none"
+                  visibility="hidden">clip boundary</text>
+          </g>
+
+        </svg>
+      </div>
+    </div>
+
+    <!-- Shape-specific controls -->
+    <div class="demo-area">
+      <div class="shape-controls" id="shapeControls">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+
+    <!-- Options row -->
+    <div class="demo-area">
+      <div class="options-row">
+
+        <!-- Show/hide clip boundary -->
+        <div class="toggle-group">
+          <label>Clip boundary</label>
+          <button class="toggle-btn active" id="btnBoundary">Visible</button>
+        </div>
+
+        <!-- clipPathUnits -->
+        <div class="toggle-group">
+          <label>clipPathUnits</label>
+          <div class="units-btn-group" id="unitsGroup">
+            <button class="active" data-units="userSpaceOnUse">userSpaceOnUse</button>
+            <button data-units="objectBoundingBox">objectBoundingBox</button>
+          </div>
+        </div>
+
+        <!-- clip-rule -->
+        <div class="toggle-group">
+          <label>clip-rule</label>
+          <div class="units-btn-group" id="clipRuleGroup">
+            <button class="active" data-rule="nonzero">nonzero</button>
+            <button data-rule="evenodd">evenodd</button>
+          </div>
+        </div>
+
+        <!-- Animate clip -->
+        <div class="toggle-group">
+          <label>Animate clip</label>
+          <button class="toggle-btn" id="btnAnimate">Off</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SVG code output -->
+    <div class="demo-area code-section">
+      <div class="code-section-header">
+        <span>SVG markup</span>
+        <span class="copy-hint" id="copyHint">click to copy</span>
+      </div>
+      <div class="info-box" id="codeOutput"
+           role="button" tabindex="0"
+           aria-label="SVG clip path markup — click to copy"></div>
+    </div>
+
+    <p class="hint-strip">
+      A <strong>&lt;clipPath&gt;</strong> defines a region — only pixels inside that region are
+      rendered. Reference it with <strong>clip-path="url(#id)"</strong> on any element.
+    </p>
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

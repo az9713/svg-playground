@@ -1,0 +1,1 @@
+{"id":"08-pattern-creator","title":"Pattern Creator","category":"paint-style","difficulty":2,"tech":["vanilla"],"description":"Design repeating tile patterns — adjust tile size, rotation, colors, and see them tile infinitely.","svgElements":["pattern","rect","circle","line","path","polygon"],"svgAttributes":["patternUnits","patternTransform","width","height","x","y"]}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gradient Painting — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    .svg-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    #main-svg {
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .tooltip-badge {
+      position: absolute;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: var(--accent);
+      font-size: 0.75rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 20px;
+      border: 1px solid var(--accent);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .tooltip-badge.visible {
+      opacity: 1;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+
+    .panel h3 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      padding: 0.2rem 0;
+    }
+
+    .stat-row .val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-row .lbl {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+    }
+
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .slider-row label span {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-row button {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.6rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-row button:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-row button.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    .layer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 300px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.3rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      cursor: default;
+      transition: background 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .layer-item:hover {
+      background: var(--bg);
+      border-color: var(--border);
+    }
+
+    .layer-item.active {
+      border-color: var(--accent);
+      background: rgba(0, 212, 255, 0.07);
+    }
+
+    .layer-item.hidden-layer {
+      opacity: 0.35;
+    }
+
+    .layer-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .layer-name {
+      flex: 1;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .layer-item.active .layer-name {
+      color: var(--text);
+    }
+
+    .layer-type {
+      color: var(--accent);
+      font-size: 0.65rem;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 720px) {
+      .stage {
+        grid-template-columns: 1fr;
+      }
+      .layer-list {
+        max-height: 160px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div class="demo-header">
+      <h1>Gradient Painting</h1>
+      <p>Photorealism from layered gradients — peel layers to see the construction.</p>
+    </div>
+
+    <div class="stage">
+      <div class="svg-wrap">
+        <svg id="main-svg" class="demo-svg" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+          <defs id="gradient-defs"></defs>
+          <g id="layer-root"></g>
+          <!-- wireframe overlay, hidden by default -->
+          <g id="wireframe-overlay" style="display:none;pointer-events:none;"></g>
+        </svg>
+        <div class="tooltip-badge" id="tooltip-badge"></div>
+      </div>
+
+      <div class="sidebar">
+        <div class="panel">
+          <h3>Statistics</h3>
+          <div class="stat-row">
+            <span class="lbl">Total gradients</span>
+            <span class="val" id="stat-total">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="lbl">Visible layers</span>
+            <span class="val" id="stat-visible">0</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Layer Reveal</h3>
+          <div class="slider-row">
+            <label>Layers shown <span id="layer-count-label">0</span></label>
+            <input type="range" id="layer-slider" min="0" max="1" value="1" step="1">
+          </div>
+          <div class="btn-row" style="margin-top:0.75rem;">
+            <button id="btn-play">Play</button>
+            <button id="btn-all">Show All</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>View Options</h3>
+          <div class="btn-row">
+            <button id="btn-wireframe">Wireframe</button>
+            <button id="btn-centers">Centers</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Layers</h3>
+          <div class="layer-list" id="layer-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

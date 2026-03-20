@@ -1,0 +1,1 @@
+{"id":"15-transform-playground","title":"Transform Playground","category":"transforms","difficulty":2,"tech":["vanilla"],"description":"Explore translate, rotate, scale, and skew transforms — see the transformation matrix update live.","svgElements":["g","rect","circle","text"],"svgAttributes":["transform","transform-origin"]}

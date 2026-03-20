@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motion Path Rider — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      align-items: stretch;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 720px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ── Preview panel ───────────────────────────────────────────── */
+    .preview-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .svg-wrap {
+      background: repeating-conic-gradient(#1e1e38 0% 25%, #16162c 0% 50%) 0 0 / 20px 20px;
+      border-radius: 6px;
+      padding: 0.75rem;
+      cursor: crosshair;
+    }
+
+    #motion-svg {
+      display: block;
+      width: 100%;
+      height: 320px;
+    }
+
+    /* draw-mode cursor */
+    .draw-mode .svg-wrap {
+      border: 2px dashed var(--accent);
+      border-radius: 6px;
+    }
+
+    /* ── Toolbar ─────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .toolbar-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.18s, color 0.18s, background 0.18s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .btn-danger {
+      border-color: #ff4466;
+      color: #ff4466;
+    }
+
+    .btn-danger:hover {
+      background: #ff4466;
+      color: #fff;
+    }
+
+    /* ── Draw mode hint ──────────────────────────────────────────── */
+    .draw-hint {
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-align: center;
+      display: none;
+      padding: 0.25rem;
+    }
+
+    .draw-mode .draw-hint {
+      display: block;
+    }
+
+    /* ── Code output ─────────────────────────────────────────────── */
+    .code-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    #motion-code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      line-height: 1.6;
+      white-space: pre;
+      overflow-x: auto;
+      color: #c0c8e8;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .tok-tag   { color: #79b8ff; }
+    .tok-attr  { color: #b392f0; }
+    .tok-val   { color: #f6c90e; }
+    .tok-punct { color: #6e7681; }
+    .tok-cmt   { color: #6a737d; font-style: italic; }
+
+    /* ── Controls panel ──────────────────────────────────────────── */
+    .controls-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .ctrl-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .ctrl-section-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3rem;
+    }
+
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 44px;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .ctrl-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .ctrl-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .ctrl-val {
+      font-size: 0.72rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    .ctrl-row select {
+      grid-column: 2 / 4;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .ctrl-row select:hover { border-color: var(--accent); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toggle-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .toggle-btn.on {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Rider count chips ───────────────────────────────────────── */
+    .count-row {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .count-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.2rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .count-chip.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .count-chip:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Motion Path Rider</h1>
+      <p>Objects follow SVG path trajectories using <code>&lt;animateMotion&gt;</code> — draw your own path or pick a preset.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- Left: Preview + code -->
+      <div class="left-col">
+        <section class="preview-panel" id="preview-panel">
+          <div class="panel-title">Track Preview</div>
+          <div class="svg-wrap" id="svg-wrap">
+            <svg id="motion-svg" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" class="demo-svg">
+              <defs>
+                <marker id="arrow-head" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="rgba(0,212,255,0.5)"/>
+                </marker>
+              </defs>
+              <!-- Track path (visible) -->
+              <path id="track-path" fill="none" stroke="rgba(0,212,255,0.35)"
+                    stroke-width="2" stroke-dasharray="6 4"
+                    marker-end="url(#arrow-head)"/>
+              <!-- Riders injected by JS -->
+              <g id="riders-group"></g>
+            </svg>
+          </div>
+          <div class="draw-hint" id="draw-hint">Click to add points — double-click to finish path</div>
+
+          <!-- Preset buttons -->
+          <div class="toolbar">
+            <span class="toolbar-label">Presets:</span>
+            <button class="btn active" data-preset="figure8">Figure-8</button>
+            <button class="btn" data-preset="coaster">Roller Coaster</button>
+            <button class="btn" data-preset="spiral">Spiral</button>
+            <button class="btn" data-preset="orbit">Orbit</button>
+            <button class="btn" id="draw-btn" style="margin-left:auto">Draw Path</button>
+            <button class="btn btn-danger" id="clear-draw-btn" style="display:none">Clear</button>
+          </div>
+        </section>
+
+        <!-- Code -->
+        <section class="code-panel">
+          <div class="panel-title">animateMotion Markup</div>
+          <div id="motion-code"></div>
+        </section>
+      </div>
+
+      <!-- Right: Controls -->
+      <section class="controls-panel">
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Riders</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">Count</div>
+          <div class="count-row">
+            <button class="count-chip active" data-count="1">1</button>
+            <button class="count-chip" data-count="2">2</button>
+            <button class="count-chip" data-count="3">3</button>
+            <button class="count-chip" data-count="4">4</button>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Motion</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Speed</span>
+            <input type="range" id="speed" min="1" max="20" value="8" step="1">
+            <span class="ctrl-val" id="speed-val">8s</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Calc mode</span>
+            <select id="calc-mode">
+              <option value="linear" selected>linear</option>
+              <option value="paced">paced</option>
+              <option value="spline">spline (ease)</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">Auto-rotate</span>
+            <button class="toggle-btn on" id="rotate-btn">On</button>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Object Style</div>
+          <div class="ctrl-row">
+            <span class="ctrl-label">Shape</span>
+            <select id="obj-shape">
+              <option value="rocket" selected>Rocket</option>
+              <option value="car">Car</option>
+              <option value="ball">Ball</option>
+              <option value="arrow">Arrow</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-section-title">Path</div>
+          <div class="ctrl-row" style="grid-template-columns:1fr;">
+            <div style="font-size:0.72rem;color:var(--text-muted);font-family:'Cascadia Code',monospace;word-break:break-all;line-height:1.4;" id="path-display"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

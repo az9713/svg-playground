@@ -1,0 +1,1 @@
+{"id":"21-displacement-warper","title":"Displacement Warper","category":"filters","difficulty":2,"tech":["vanilla"],"description":"Distort SVG content with feDisplacementMap — warp text and shapes with turbulence.","svgElements":["filter","feDisplacementMap","feTurbulence","feImage"],"svgAttributes":["in","in2","scale","xChannelSelector","yChannelSelector"]}

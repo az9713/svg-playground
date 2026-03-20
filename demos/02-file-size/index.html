@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Size Showdown — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Mode toggle ── */
+    .mode-toggle {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      align-self: center;
+    }
+
+    .mode-toggle button {
+      background: var(--bg);
+      border: none;
+      padding: 0.45rem 1.1rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s, color 0.2s;
+      border-radius: 0;
+    }
+
+    .mode-toggle button.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .mode-toggle button:not(.active):hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* ── Example cards row ── */
+    .examples-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    .example-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .example-card h3 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .svg-preview {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 120px;
+      overflow: hidden;
+    }
+
+    .svg-preview svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Size badge pair ── */
+    .size-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .size-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+
+    .size-badge.svg-badge {
+      background: rgba(0, 212, 255, 0.08);
+      border-color: rgba(0, 212, 255, 0.25);
+      color: var(--accent);
+    }
+
+    .size-badge.raster-badge {
+      background: rgba(255, 120, 80, 0.08);
+      border-color: rgba(255, 120, 80, 0.25);
+      color: #ff7850;
+    }
+
+    .size-badge .label {
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .size-badge .bytes {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .winner-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .winner-tag.svg-wins {
+      background: rgba(0, 212, 255, 0.2);
+      color: var(--accent);
+    }
+
+    .winner-tag.raster-wins {
+      background: rgba(255, 120, 80, 0.2);
+      color: #ff7850;
+    }
+
+    /* ── Live bar chart ── */
+    .chart-area {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .chart-area h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .chart-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 70px;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .bar-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .bar-track {
+      background: var(--bg);
+      border-radius: 3px;
+      height: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.4s ease;
+      min-width: 2px;
+    }
+
+    .bar-fill.svg-fill {
+      background: linear-gradient(90deg, #00d4ff, #0099cc);
+    }
+
+    .bar-fill.raster-fill {
+      background: linear-gradient(90deg, #ff7850, #cc4422);
+    }
+
+    .bar-value {
+      font-size: 0.75rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text);
+    }
+
+    /* ── Complexity slider section ── */
+    .complexity-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .complexity-section h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .slider-row label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .slider-row .value-display {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      min-width: 4ch;
+      text-align: right;
+    }
+
+    .complexity-preview {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 180px;
+      overflow: hidden;
+    }
+
+    .complexity-preview svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .complexity-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .stat-box .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.3rem;
+    }
+
+    .stat-box .stat-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .stat-box.svg-stat .stat-value  { color: var(--accent); }
+    .stat-box.raster-stat .stat-value { color: #ff7850; }
+    .stat-box.ratio-stat .stat-value  { color: #a0ffa0; }
+
+    /* ── Insight banner ── */
+    .insight-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+
+    .insight-banner.photo-mode {
+      border-left-color: #ff7850;
+    }
+
+    .insight-banner p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .insight-banner strong {
+      color: var(--text);
+    }
+
+    /* ── Photo comparison panel ── */
+    .photo-comparison {
+      display: none;
+      gap: 1rem;
+    }
+
+    .photo-comparison.visible {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .photo-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .photo-panel h3 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .photo-preview {
+      height: 140px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-preview svg,
+    .photo-preview canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .photo-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ── Vector section (hidden in photo mode) ── */
+    .vector-section {
+      display: contents;
+    }
+
+    .vector-section.hidden > * {
+      display: none;
+    }
+
+    @media (max-width: 680px) {
+      .examples-row {
+        grid-template-columns: 1fr;
+      }
+      .complexity-stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      .photo-comparison.visible {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>File Size Showdown</h1>
+      <p>SVG vs raster — byte-for-byte, who wins and why?</p>
+    </div>
+
+    <!-- Mode toggle -->
+    <div style="display:flex; justify-content:center;">
+      <div class="mode-toggle">
+        <button id="btn-vector" class="active">Vector Content</button>
+        <button id="btn-photo">Photo Content</button>
+      </div>
+    </div>
+
+    <!-- Vector mode content -->
+    <div class="vector-section" id="vector-section">
+
+      <!-- Three example cards -->
+      <div class="demo-area" style="padding:1.25rem;">
+        <div class="examples-row" id="examples-row">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Live bar chart -->
+      <div class="chart-area">
+        <h2>Size Comparison — Byte for Byte</h2>
+        <div class="chart-bars" id="chart-bars">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Complexity slider -->
+      <div class="complexity-section">
+        <h2>Complexity Slider — Add More Shapes</h2>
+        <div class="slider-row">
+          <label for="complexity-slider">Shapes:</label>
+          <input type="range" id="complexity-slider" min="1" max="200" value="10" step="1">
+          <span class="value-display" id="complexity-value">10</span>
+        </div>
+        <div class="complexity-preview">
+          <svg id="complexity-svg" class="demo-svg" viewBox="0 0 600 180" xmlns="http://www.w3.org/2000/svg">
+          </svg>
+        </div>
+        <div class="complexity-stats">
+          <div class="stat-box svg-stat">
+            <div class="stat-label">SVG Size</div>
+            <div class="stat-value" id="stat-svg-size">—</div>
+          </div>
+          <div class="stat-box raster-stat">
+            <div class="stat-label">PNG Equivalent</div>
+            <div class="stat-value" id="stat-raster-size">—</div>
+          </div>
+          <div class="stat-box ratio-stat">
+            <div class="stat-label">SVG is</div>
+            <div class="stat-value" id="stat-ratio">—</div>
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-muted);">
+          SVG grows with <strong style="color:var(--text);">shape count</strong> — each shape adds markup. Raster size is fixed by <strong style="color:var(--text);">pixel dimensions</strong>, not content complexity.
+        </p>
+      </div>
+
+    </div>
+    <!-- /vector-section -->
+
+    <!-- Photo comparison (shown in photo mode) -->
+    <div class="photo-comparison" id="photo-comparison">
+
+      <div class="photo-panel">
+        <h3>SVG "Photo" — Attempt</h3>
+        <div class="photo-preview" id="photo-svg-preview"></div>
+        <div class="size-badges">
+          <div class="size-badge svg-badge">
+            <span class="label">SVG</span>
+            <span class="bytes" id="photo-svg-bytes">—</span>
+          </div>
+        </div>
+        <p class="photo-note">
+          A photo approximated with SVG requires thousands of tiny rectangles or complex paths — one per pixel cluster. The file explodes in size and still looks blocky.
+        </p>
+      </div>
+
+      <div class="photo-panel">
+        <h3>JPEG — The Right Tool</h3>
+        <div class="photo-preview" id="photo-jpeg-preview"></div>
+        <div class="size-badges">
+          <div class="size-badge raster-badge">
+            <span class="label">JPEG est.</span>
+            <span class="bytes" id="photo-jpeg-bytes">—</span>
+          </div>
+        </div>
+        <p class="photo-note">
+          JPEG uses DCT compression optimised for photographic gradients and noise. For real photos, JPEG is 10–50x smaller than any SVG encoding of the same image.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Insight banner -->
+    <div class="insight-banner" id="insight-banner">
+      <p id="insight-text">
+        <strong>Key insight:</strong> SVG encodes <em>instructions</em> ("draw a circle here") — a few dozen bytes per shape.
+        A 200x200 PNG encodes <em>every pixel</em> — 160,000 bytes of raw data before compression.
+        For logos, icons, and illustrations, SVG wins by a massive margin.
+      </p>
+    </div>
+
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

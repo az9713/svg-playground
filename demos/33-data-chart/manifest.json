@@ -1,0 +1,1 @@
+{"id":"33-data-chart","title":"Data → Chart","category":"data-driven","difficulty":2,"tech":["vanilla"],"description":"Feed JSON data, get live SVG visualizations — bar charts, line charts, pie charts, all built from scratch.","svgElements":["rect","line","circle","path","text","g"],"svgAttributes":["x","y","width","height","d","transform","fill","stroke"]}

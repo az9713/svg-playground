@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resolution Independence — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── Section headings ───────────────────────────────────── */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* ── Size showcase strip ─────────────────────────────────── */
+    .size-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      padding: 1.25rem 1.5rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .size-item .svg-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d0d1a;
+      border-radius: 6px;
+      overflow: hidden;
+      /* Size set inline by the JS-generated elements */
+    }
+
+    .size-item .svg-box svg {
+      display: block;
+    }
+
+    .size-item .size-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      white-space: nowrap;
+    }
+
+    .size-item .size-label strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    /* ── Raster vs SVG compare row ───────────────────────────── */
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .compare-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .compare-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .panel-name.svg   { color: var(--accent); }
+    .panel-name.raster { color: #ff6060; }
+
+    .badge {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-sharp {
+      background: rgba(0, 212, 255, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    .badge-pixelated {
+      background: rgba(255, 80, 80, 0.12);
+      color: #ff6060;
+      border: 1px solid rgba(255, 80, 80, 0.3);
+    }
+
+    .compare-viewport {
+      background: #0d0d1a;
+      border-radius: 6px;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .compare-viewport canvas,
+    .compare-viewport svg {
+      transform-origin: center center;
+      /* transform applied by JS */
+    }
+
+    .quality-hint {
+      position: absolute;
+      bottom: 5px;
+      right: 8px;
+      font-size: 0.62rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .quality-hint.raster-hint { color: rgba(255, 96, 96, 0.8); }
+    .quality-hint.svg-hint    { color: rgba(0, 212, 255, 0.7); opacity: 1; }
+    .quality-hint.visible     { opacity: 1; }
+
+    /* ── Device simulation frames ─────────────────────────────── */
+    .devices-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .devices-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      overflow-x: auto;
+    }
+
+    .device-frame {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .device-screen {
+      background: #0d0d1a;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Screen widths are proportional but capped so they fit in the panel */
+    .device-phone   .device-screen { width: 60px;  height: 90px; }
+    .device-tablet  .device-screen { width: 100px; height: 75px; }
+    .device-desktop .device-screen { width: 160px; height: 90px; }
+    .device-4k      .device-screen { width: 200px; height: 112px; }
+
+    .device-label {
+      text-align: center;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      line-height: 1.4;
+    }
+
+    .device-label strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.72rem;
+    }
+
+    /* Crisp indicator dot inside device screen */
+    .crisp-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 4px var(--accent);
+    }
+
+    /* ── Pixel density slider section ─────────────────────────── */
+    .density-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .density-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .density-controls label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .density-controls input[type="range"] {
+      width: 200px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .density-value {
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      min-width: 3ch;
+      text-align: right;
+    }
+
+    /* Asset requirements table */
+    .asset-table {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .asset-column {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+    }
+
+    .asset-column-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .asset-column-title.svg   { color: var(--accent); }
+    .asset-column-title.raster { color: #ff6060; }
+
+    .asset-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .asset-list li {
+      font-size: 0.78rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: color 0.2s, opacity 0.2s;
+    }
+
+    .asset-list li.needed {
+      color: var(--text);
+    }
+
+    .asset-list li.not-needed {
+      opacity: 0.3;
+      text-decoration: line-through;
+    }
+
+    .asset-list li .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .asset-list li.needed .dot    { background: var(--accent); }
+    .asset-list li.not-needed .dot { background: var(--text-muted); }
+
+    /* SVG always needs exactly one file */
+    .svg-single {
+      font-size: 0.78rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .svg-single .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+    /* ── Readout strip ─────────────────────────────────────────── */
+    #readout {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 0.6rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    #readout .hi  { color: var(--accent); }
+    #readout .bad { color: #ff6060; }
+    #readout .val { color: var(--text); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>Resolution Independence</h1>
+      <p>One SVG file renders crisp on every screen — phone, tablet, desktop, 4K — no @2x or @3x image variants needed.</p>
+    </div>
+
+    <!-- ── Section 1: Same SVG at 5 sizes ──────────────────────── -->
+    <div class="demo-area" style="padding: 1.25rem 1.5rem;">
+      <div class="section-title">Same SVG source, five display sizes</div>
+      <div class="size-strip" id="size-strip">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- ── Section 2: SVG vs Raster comparison ─────────────────── -->
+    <div class="demo-area" style="padding: 1.25rem 1.5rem;">
+      <div class="section-title">SVG vs raster at the same zoom level</div>
+      <div class="compare-row">
+
+        <div class="compare-panel">
+          <div class="compare-panel-header">
+            <span class="panel-name svg">SVG — Vector</span>
+            <span class="badge badge-sharp" id="svg-badge">Sharp</span>
+          </div>
+          <div class="compare-viewport" id="svg-viewport">
+            <!--
+              The demo SVG — a geometric icon that showcases fine detail:
+              thin strokes, precise arcs, crisp text.  The browser renders
+              it fresh from math at every CSS pixel density.
+            -->
+            <svg
+              class="demo-svg"
+              id="demo-svg"
+              viewBox="0 0 120 120"
+              xmlns="http://www.w3.org/2000/svg"
+              width="80"
+              height="80"
+              aria-label="Vector icon: resolution independence badge"
+            >
+              <!-- Background disc -->
+              <defs>
+                <radialGradient id="bgG" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%"   stop-color="#1e1e4a"/>
+                  <stop offset="100%" stop-color="#0d0d1a"/>
+                </radialGradient>
+                <linearGradient id="arcG" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%"   stop-color="#00d4ff"/>
+                  <stop offset="100%" stop-color="#0088cc"/>
+                </linearGradient>
+                <linearGradient id="shineG" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                </linearGradient>
+                <filter id="glowF" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="1.5" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+
+              <!-- Outer disc -->
+              <circle cx="60" cy="60" r="58" fill="url(#bgG)"/>
+
+              <!-- Decorative thin rings -->
+              <circle cx="60" cy="60" r="54" fill="none" stroke="#00d4ff" stroke-width="0.4" opacity="0.25"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="#00d4ff" stroke-width="0.3" opacity="0.18"/>
+              <circle cx="60" cy="60" r="38" fill="none" stroke="#00d4ff" stroke-width="0.25" opacity="0.15"/>
+
+              <!-- Tick marks (every 45°) -->
+              <g stroke="#00d4ff" stroke-width="0.8" opacity="0.4">
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(0,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(45,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(90,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(135,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(180,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(225,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(270,60,60)"/>
+                <line x1="60" y1="6"  x2="60" y2="12"  transform="rotate(315,60,60)"/>
+              </g>
+
+              <!-- Main arc ring (top 270°) -->
+              <path
+                d="M 60 16 A 44 44 0 1 1 16 60"
+                fill="none"
+                stroke="url(#arcG)"
+                stroke-width="5"
+                stroke-linecap="round"
+                filter="url(#glowF)"
+              />
+
+              <!-- Cross-hair lines: fine detail that shows crispness -->
+              <line x1="60" y1="20" x2="60" y2="100" stroke="#00d4ff" stroke-width="0.35" opacity="0.3"/>
+              <line x1="20" y1="60" x2="100" y2="60"  stroke="#00d4ff" stroke-width="0.35" opacity="0.3"/>
+              <line x1="30" y1="30" x2="90"  y2="90"  stroke="#00d4ff" stroke-width="0.25" opacity="0.2"/>
+              <line x1="90" y1="30" x2="30"  y2="90"  stroke="#00d4ff" stroke-width="0.25" opacity="0.2"/>
+
+              <!-- Central "S" monogram -->
+              <text
+                x="60" y="60"
+                text-anchor="middle"
+                dominant-baseline="central"
+                font-family="'Segoe UI', system-ui, sans-serif"
+                font-size="28"
+                font-weight="900"
+                fill="#00d4ff"
+                filter="url(#glowF)"
+                letter-spacing="-1"
+              >SVG</text>
+
+              <!-- Sub-label -->
+              <text
+                x="60" y="84"
+                text-anchor="middle"
+                dominant-baseline="central"
+                font-family="'Segoe UI', system-ui, sans-serif"
+                font-size="6.5"
+                font-weight="600"
+                fill="#00d4ff"
+                opacity="0.6"
+                letter-spacing="1.5"
+              >VECTOR</text>
+
+              <!-- Shine overlay -->
+              <ellipse cx="60" cy="30" rx="30" ry="16" fill="url(#shineG)"/>
+            </svg>
+            <span class="quality-hint svg-hint">resolution-independent</span>
+          </div>
+        </div>
+
+        <div class="compare-panel">
+          <div class="compare-panel-header">
+            <span class="panel-name raster">Raster — PNG equivalent</span>
+            <span class="badge badge-sharp" id="raster-badge">Sharp</span>
+          </div>
+          <div class="compare-viewport" id="raster-viewport">
+            <!--
+              Canvas rasterized at a low fixed resolution then CSS-scaled up.
+              Simulates what a PNG asset looks like when the display scale
+              exceeds the asset's original resolution.
+            -->
+            <canvas
+              id="raster-canvas"
+              aria-label="Rasterized version of the same icon"
+            ></canvas>
+            <span class="quality-hint raster-hint" id="pixel-hint">pixels visible</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Shared zoom control -->
+      <div class="controls" style="margin-top: 1rem;">
+        <label for="zoom-slider">Compare zoom</label>
+        <input type="range" id="zoom-slider" min="1" max="12" step="0.1" value="1">
+        <span class="zoom-value" id="zoom-value" style="font-family:'Cascadia Code','Fira Code',monospace;font-size:0.85rem;color:var(--accent);min-width:4ch;">1.0×</span>
+      </div>
+    </div>
+
+    <!-- ── Section 3: Device frames ─────────────────────────────── -->
+    <div class="devices-section">
+      <div class="section-title">The same SVG fits every device perfectly</div>
+      <div class="devices-row" id="devices-row">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- ── Section 4: Pixel density slider ──────────────────────── -->
+    <div class="density-section">
+      <div class="section-title">Pixel density — how many asset files does each format need?</div>
+
+      <div class="density-controls">
+        <label for="density-slider">Screen density</label>
+        <input type="range" id="density-slider" min="1" max="4" step="0.25" value="1">
+        <span class="density-value" id="density-value">1×</span>
+      </div>
+
+      <div class="asset-table">
+        <div class="asset-column">
+          <div class="asset-column-title svg">SVG — always 1 file</div>
+          <div class="svg-single">
+            <span class="dot"></span>
+            icon.svg
+          </div>
+        </div>
+        <div class="asset-column">
+          <div class="asset-column-title raster">Raster — needs variants</div>
+          <ul class="asset-list" id="raster-asset-list">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Readout ──────────────────────────────────────────────── -->
+    <div id="readout">
+      Zoom: <span class="val" id="r-zoom">1.0×</span> —
+      SVG: <span class="hi" id="r-svg-status">Sharp</span> |
+      Raster: <span class="hi" id="r-raster-status">Sharp</span> |
+      Density: <span class="val" id="r-density">1×</span> —
+      PNG assets needed: <span class="bad" id="r-assets">1</span>
+    </div>
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

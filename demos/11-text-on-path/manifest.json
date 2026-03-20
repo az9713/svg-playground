@@ -1,0 +1,1 @@
+{"id":"11-text-on-path","title":"Text on Path","category":"text","difficulty":2,"tech":["vanilla"],"description":"Place text along any SVG path — drag to adjust offset, change curves, edit text live.","svgElements":["text","textPath","path","tspan"],"svgAttributes":["startOffset","textLength","lengthAdjust","href","d"]}

@@ -1,0 +1,1 @@
+{"id":"04-resolution-independence","title":"Resolution Independence","category":"core","difficulty":1,"tech":["vanilla"],"description":"One SVG file renders crisp on phone, tablet, and 4K — no @2x, @3x image variants needed.","svgElements":["svg","circle","rect","path","text"],"svgAttributes":["viewBox","width","height"]}

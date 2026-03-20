@@ -1,0 +1,1 @@
+{"id":"46-svg-vs-photo","title":"SVG vs Photo Challenge","category":"realism","difficulty":2,"tech":["vanilla"],"description":"Side-by-side: can you tell which is SVG and which is raster? Zoom in to find out.","svgElements":["svg","path","radialGradient","linearGradient","circle","ellipse","filter"],"svgAttributes":["d","fill","opacity","filter"]}

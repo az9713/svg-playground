@@ -1,0 +1,1 @@
+{"id":"10-css-restyler","title":"CSS Restyler","category":"paint-style","difficulty":1,"tech":["vanilla"],"description":"Same SVG illustration, swap CSS — dark mode, seasonal themes, neon glow. Proves SVG is styleable like HTML.","svgElements":["svg","g","path","circle","rect"],"svgAttributes":["class","fill","stroke"]}

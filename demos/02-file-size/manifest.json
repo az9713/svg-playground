@@ -1,0 +1,1 @@
+{"id":"02-file-size","title":"File Size Showdown","category":"core","difficulty":1,"tech":["vanilla"],"description":"Same image, SVG vs PNG — byte comparison proves SVG's efficiency for vector content.","svgElements":["svg","rect","circle","path","text"],"svgAttributes":["viewBox"]}

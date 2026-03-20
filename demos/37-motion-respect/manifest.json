@@ -1,0 +1,1 @@
+{"id":"37-motion-respect","title":"Motion Respect","category":"accessibility","difficulty":1,"tech":["vanilla"],"description":"SVG animations that honor prefers-reduced-motion — inclusive design in action.","svgElements":["animate","animateTransform","circle","rect"],"svgAttributes":["prefers-reduced-motion"]}

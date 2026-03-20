@@ -1,0 +1,1 @@
+{"id":"16-nested-worlds","title":"Nested Worlds","category":"transforms","difficulty":2,"tech":["vanilla"],"description":"SVGs inside SVGs — each with its own coordinate space, demonstrating composability.","svgElements":["svg","g","rect","circle","use"],"svgAttributes":["viewBox","x","y","width","height"]}

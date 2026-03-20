@@ -1,0 +1,1 @@
+{"id":"45-hybrid-masterpiece","title":"Hybrid Masterpiece","category":"realism","difficulty":2,"tech":["vanilla"],"description":"Embed raster photos via <image> and overlay crisp SVG vectors — best of both worlds.","svgElements":["image","rect","text","path","clipPath","filter"],"svgAttributes":["href","x","y","width","height","preserveAspectRatio"]}

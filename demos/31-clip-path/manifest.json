@@ -1,0 +1,1 @@
+{"id":"31-clip-path","title":"Clip Path Sculptor","category":"composability","difficulty":2,"tech":["vanilla"],"description":"Clip SVG content to any shape — circles, polygons, text, and custom paths as clipping masks.","svgElements":["clipPath","circle","rect","polygon","text","path","image"],"svgAttributes":["clip-path","clip-rule"]}

@@ -1,0 +1,10 @@
+{
+  "id": "34-generative-art",
+  "title": "Generative Art Engine",
+  "category": "data-driven",
+  "difficulty": 2,
+  "tech": ["vanilla"],
+  "description": "Algorithmic SVG art with parameter sliders — spirals, fractals, flow fields, and geometric patterns.",
+  "svgElements": ["circle", "line", "path", "g", "use"],
+  "svgAttributes": ["transform", "stroke", "fill", "opacity", "d"]
+}

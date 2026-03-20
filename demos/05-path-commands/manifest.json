@@ -1,0 +1,1 @@
+{"id":"05-path-commands","title":"Interactive Path Builder","category":"shapes-paths","difficulty":2,"tech":["vanilla"],"description":"Draw SVG paths interactively — click to place points, see M/L/C/Q/A syntax build in real time.","svgElements":["path"],"svgAttributes":["d","stroke","fill","stroke-width"]}

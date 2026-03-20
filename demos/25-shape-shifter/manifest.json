@@ -1,0 +1,1 @@
+{"id":"25-shape-shifter","title":"Shape Shifter","category":"animation","difficulty":2,"tech":["vanilla"],"description":"Morph between arbitrary SVG shapes — smooth interpolation of path data.","svgElements":["path","animate"],"svgAttributes":["d","values","dur","repeatCount"]}

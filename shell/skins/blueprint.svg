@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" data-skin="blueprint" data-name="Blueprint">
+  <style>
+    :root {
+      --bg: #1a2744;
+      --bg-surface: #1e3050;
+      --text: #c8ddf0;
+      --text-muted: #6a8aaa;
+      --accent: #4fc3f7;
+      --accent-hover: #29b6f6;
+      --border: #2a4060;
+      --radius: 4px;
+      --shadow: 0 1px 6px rgba(0,0,0,0.25);
+    }
+  </style>
+  <defs>
+    <pattern id="bp-grid-sm" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#2a4a6a" stroke-width="0.3"/>
+    </pattern>
+    <pattern id="bp-grid-lg" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#bp-grid-sm)"/>
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#2a4a6a" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bp-grid-lg)"/>
+  <!-- Title block corner -->
+  <rect x="1620" y="980" width="280" height="80" fill="none" stroke="#2a4a6a" stroke-width="1"/>
+  <line x1="1620" y1="1020" x2="1900" y2="1020" stroke="#2a4a6a" stroke-width="0.5"/>
+  <text x="1760" y="1010" text-anchor="middle" fill="#4a6a8a" font-size="10" font-family="monospace">SVG PLAYGROUND</text>
+  <text x="1760" y="1050" text-anchor="middle" fill="#4a6a8a" font-size="8" font-family="monospace">BLUEPRINT SKIN v1.0</text>
+</svg>

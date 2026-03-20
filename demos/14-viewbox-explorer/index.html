@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ViewBox Explorer — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Page layout ─────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1rem;
+      width: 100%;
+    }
+
+    /* ── Left column: SVG display + minimap ─────────────────── */
+    .display-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .viewport-wrapper {
+      position: relative;
+      background: #0a0a18;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      /* JS sets width/height via inline styles on the SVG */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+    }
+
+    /* The outer container clips the SVG to its viewport size */
+    .svg-clip-box {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      overflow: visible; /* we show the world outside the viewport */
+    }
+
+    /* Viewport border overlay — shows the actual SVG element dimensions */
+    .viewport-border {
+      position: absolute;
+      pointer-events: none;
+      border: 2px dashed rgba(0, 212, 255, 0.5);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+      top: 0;
+      left: 0;
+    }
+
+    #main-svg {
+      display: block;
+      /* width/height set by JS */
+      background: #111128;
+      border: none;
+    }
+
+    /* ── Minimap ────────────────────────────────────────────── */
+    .minimap-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .minimap-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .minimap-svg-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    #minimap-svg {
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #111128;
+    }
+
+    /* ── Right column: controls ─────────────────────────────── */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .control-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      margin-bottom: 0.1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+
+    /* Slider rows */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 44px;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .slider-row label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-size: 0.78rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      color: var(--text);
+      text-align: right;
+    }
+
+    /* Select rows */
+    .select-row {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .select-row label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .select-row select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+
+    .select-row select:hover,
+    .select-row select:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    /* Presets */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.5rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      text-align: center;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      line-height: 1.3;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-btn .preset-name {
+      font-weight: 700;
+      display: block;
+      font-size: 0.8rem;
+    }
+
+    .preset-btn .preset-desc {
+      display: block;
+      font-size: 0.68rem;
+      opacity: 0.7;
+      margin-top: 0.1rem;
+    }
+
+    /* ── Live code output ───────────────────────────────────── */
+    .code-output {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+    }
+
+    .code-output .section-title {
+      margin-bottom: 0.5rem;
+    }
+
+    #live-code {
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.6;
+      padding: 0.5rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    #live-code .tok-tag   { color: #7ec8e3; }
+    #live-code .tok-attr  { color: #b5cea8; }
+    #live-code .tok-val   { color: #ce9178; }
+    #live-code .tok-punc  { color: var(--text-muted); }
+
+    /* ── Explanation panel ──────────────────────────────────── */
+    .explanation {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .explanation strong {
+      color: var(--text);
+    }
+
+    .explanation .highlight {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── Legend strip ───────────────────────────────────────── */
+    .legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-swatch {
+      width: 22px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-swatch.dashed {
+      background: repeating-linear-gradient(
+        to right,
+        #ffaa00 0, #ffaa00 4px,
+        transparent 4px, transparent 8px
+      );
+    }
+
+    .legend-swatch.solid-cyan {
+      background: rgba(0, 212, 255, 0.7);
+    }
+
+    .legend-swatch.solid-green {
+      background: #4ade80;
+    }
+
+    /* ── Responsive collapse ────────────────────────────────── */
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <div class="demo-header">
+      <h1>ViewBox Explorer</h1>
+      <p>Drag the sliders to see how <code>viewBox</code> and <code>preserveAspectRatio</code> transform SVG's coordinate system in real time.</p>
+    </div>
+
+    <div class="main-grid">
+
+      <!-- ══ LEFT: Display area ════════════════════════════════ -->
+      <div class="display-col">
+
+        <!-- Legend -->
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-swatch dashed"></div>
+            <span>viewBox region (world coords)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch solid-cyan"></div>
+            <span>viewport (SVG element size)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-swatch solid-green"></div>
+            <span>coordinate grid (every 50 units)</span>
+          </div>
+        </div>
+
+        <!-- Main SVG viewport display -->
+        <div class="demo-area" style="padding: 1rem;">
+          <div class="viewport-wrapper" id="viewport-wrapper">
+            <!--
+              The main SVG. Its width/height attributes define the VIEWPORT
+              (how much screen space it occupies). The viewBox attribute defines
+              which region of the user coordinate system maps into that space.
+            -->
+            <svg
+              id="main-svg"
+              class="demo-svg"
+              xmlns="http://www.w3.org/2000/svg"
+              width="500"
+              height="350"
+              viewBox="0 0 500 350"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              <!-- ── World background ─────────────────────────────── -->
+              <rect x="-500" y="-500" width="2000" height="2000" fill="#0d0d20"/>
+
+              <!-- ── Coordinate grid (drawn in world space, 0–500 x 0–350) ── -->
+              <g id="grid-group" stroke="#1e2a3a" stroke-width="1">
+                <!-- Vertical lines every 50 units -->
+                <line x1="50"  y1="-500" x2="50"  y2="1000"/>
+                <line x1="100" y1="-500" x2="100" y2="1000"/>
+                <line x1="150" y1="-500" x2="150" y2="1000"/>
+                <line x1="200" y1="-500" x2="200" y2="1000"/>
+                <line x1="250" y1="-500" x2="250" y2="1000"/>
+                <line x1="300" y1="-500" x2="300" y2="1000"/>
+                <line x1="350" y1="-500" x2="350" y2="1000"/>
+                <line x1="400" y1="-500" x2="400" y2="1000"/>
+                <line x1="450" y1="-500" x2="450" y2="1000"/>
+                <!-- Horizontal lines every 50 units -->
+                <line x1="-500" y1="50"  x2="1000" y2="50"/>
+                <line x1="-500" y1="100" x2="1000" y2="100"/>
+                <line x1="-500" y1="150" x2="1000" y2="150"/>
+                <line x1="-500" y1="200" x2="1000" y2="200"/>
+                <line x1="-500" y1="250" x2="1000" y2="250"/>
+                <line x1="-500" y1="300" x2="1000" y2="300"/>
+              </g>
+
+              <!-- Axes at x=0 and y=0 -->
+              <g stroke="#2a3a50" stroke-width="1.5">
+                <line x1="0" y1="-500" x2="0" y2="1000"/>
+                <line x1="-500" y1="0" x2="1000" y2="0"/>
+              </g>
+
+              <!-- Grid labels (x-axis, every 100 units) -->
+              <g id="grid-labels" font-family="'Cascadia Code','Fira Code',monospace" font-size="9" fill="#2e4a6a">
+                <text x="100" y="-8">100</text>
+                <text x="200" y="-8">200</text>
+                <text x="300" y="-8">300</text>
+                <text x="400" y="-8">400</text>
+                <text x="500" y="-8">500</text>
+                <!-- y-axis labels -->
+                <text x="-28" y="104">100</text>
+                <text x="-28" y="204">200</text>
+                <text x="-28" y="304">300</text>
+              </g>
+
+              <!-- ── Scene: House ───────────────────────────────────
+                   Centered around x=160, occupies roughly x:60-260, y:100-280
+              -->
+              <g id="scene-house">
+                <!-- House body -->
+                <rect x="80" y="170" width="160" height="110" fill="#2d3561" stroke="#4a5a8a" stroke-width="2"/>
+                <!-- Roof -->
+                <polygon points="65,170 160,100 255,170" fill="#3d4f7a" stroke="#5a6f9a" stroke-width="2"/>
+                <!-- Door -->
+                <rect x="140" y="220" width="40" height="60" fill="#1a2240" stroke="#4a5a8a" stroke-width="1.5"/>
+                <circle cx="175" cy="252" r="3" fill="#ffcc44"/>
+                <!-- Windows -->
+                <rect x="92" y="188" width="38" height="30" rx="2" fill="#1a3060" stroke="#4a7ab0" stroke-width="1.5"/>
+                <rect x="210" y="188" width="38" height="30" rx="2" fill="#1a3060" stroke="#4a7ab0" stroke-width="1.5"/>
+                <!-- Window cross-panes -->
+                <line x1="111" y1="188" x2="111" y2="218" stroke="#4a7ab0" stroke-width="1"/>
+                <line x1="92" y1="203" x2="130" y2="203" stroke="#4a7ab0" stroke-width="1"/>
+                <line x1="229" y1="188" x2="229" y2="218" stroke="#4a7ab0" stroke-width="1"/>
+                <line x1="210" y1="203" x2="248" y2="203" stroke="#4a7ab0" stroke-width="1"/>
+                <!-- Chimney -->
+                <rect x="198" y="112" width="22" height="42" fill="#3d4f7a" stroke="#5a6f9a" stroke-width="1.5"/>
+                <!-- Smoke puffs -->
+                <circle cx="209" cy="106" r="7" fill="#2a2a3e" opacity="0.6"/>
+                <circle cx="204" cy="98" r="5" fill="#2a2a3e" opacity="0.4"/>
+                <circle cx="214" cy="93" r="4" fill="#2a2a3e" opacity="0.3"/>
+              </g>
+
+              <!-- ── Scene: Tree ─────────────────────────────────────
+                   Right side, around x=340, y:120-280
+              -->
+              <g id="scene-tree">
+                <!-- Trunk -->
+                <rect x="330" y="232" width="20" height="48" fill="#4a3020" stroke="#5a4030" stroke-width="1.5"/>
+                <!-- Foliage layers (bottom to top) -->
+                <polygon points="295,232 340,152 385,232" fill="#1a5a30" stroke="#2a7a40" stroke-width="1.5"/>
+                <polygon points="305,192 340,128 375,192" fill="#1e6634" stroke="#2e8644" stroke-width="1.5"/>
+                <polygon points="314,162 340,112 366,162" fill="#228038" stroke="#32a048" stroke-width="1.5"/>
+              </g>
+
+              <!-- ── Scene: Sun ──────────────────────────────────────
+                   Top right area, around x=420, y=60
+              -->
+              <g id="scene-sun">
+                <!-- Sun body -->
+                <circle cx="420" cy="65" r="30" fill="#ffcc00" opacity="0.9"/>
+                <circle cx="420" cy="65" r="24" fill="#ffdd44"/>
+                <!-- Sun rays -->
+                <g stroke="#ffcc00" stroke-width="2.5" opacity="0.7" stroke-linecap="round">
+                  <line x1="420" y1="20" x2="420" y2="12"/>
+                  <line x1="420" y1="110" x2="420" y2="118"/>
+                  <line x1="375" y1="65" x2="367" y2="65"/>
+                  <line x1="465" y1="65" x2="473" y2="65"/>
+                  <line x1="388" y1="33" x2="382" y2="27"/>
+                  <line x1="452" y1="97" x2="458" y2="103"/>
+                  <line x1="452" y1="33" x2="458" y2="27"/>
+                  <line x1="388" y1="97" x2="382" y2="103"/>
+                </g>
+              </g>
+
+              <!-- ── Scene: Ground / path ───────────────────────────── -->
+              <g id="scene-ground">
+                <!-- Ground plane -->
+                <rect x="-500" y="278" width="2000" height="200" fill="#1a2a18" opacity="0.7"/>
+                <!-- Path from door -->
+                <polygon points="148,280 172,280 185,310 135,310" fill="#2a2018" opacity="0.7"/>
+              </g>
+
+              <!-- ── Scene: Clouds ──────────────────────────────────── -->
+              <g id="scene-clouds" fill="#1e2850" opacity="0.8">
+                <ellipse cx="100" cy="45" rx="40" ry="18"/>
+                <ellipse cx="85" cy="50" rx="25" ry="15"/>
+                <ellipse cx="118" cy="50" rx="28" ry="14"/>
+                <ellipse cx="270" cy="55" rx="35" ry="16"/>
+                <ellipse cx="256" cy="60" rx="22" ry="13"/>
+                <ellipse cx="285" cy="60" rx="24" ry="12"/>
+              </g>
+
+              <!-- ── Origin marker ───────────────────────────────── -->
+              <g id="origin-marker">
+                <circle cx="0" cy="0" r="4" fill="none" stroke="#4ade80" stroke-width="1.5"/>
+                <line x1="-8" y1="0" x2="8" y2="0" stroke="#4ade80" stroke-width="1" opacity="0.8"/>
+                <line x1="0" y1="-8" x2="0" y2="8" stroke="#4ade80" stroke-width="1" opacity="0.8"/>
+                <text x="6" y="-5" font-family="monospace" font-size="8" fill="#4ade80" opacity="0.9">(0,0)</text>
+              </g>
+
+              <!-- ── viewBox overlay rectangle (updated by JS) ───── -->
+              <rect
+                id="viewbox-rect"
+                x="0" y="0" width="500" height="350"
+                fill="none"
+                stroke="#ffaa00"
+                stroke-width="2"
+                stroke-dasharray="10 5"
+                opacity="0.8"
+              />
+
+              <!-- Corner labels for viewBox rect (updated by JS) -->
+              <text id="vb-tl" x="4" y="14" font-family="monospace" font-size="9" fill="#ffaa00" opacity="0.9">0,0</text>
+              <text id="vb-br" x="496" y="346" font-family="monospace" font-size="9" fill="#ffaa00" opacity="0.9" text-anchor="end">500,350</text>
+
+            </svg>
+          </div>
+        </div>
+
+        <!-- Minimap -->
+        <div class="minimap-wrap">
+          <div class="minimap-label">World overview — viewBox region highlighted</div>
+          <div class="minimap-svg-wrap">
+            <svg id="minimap-svg" xmlns="http://www.w3.org/2000/svg" width="500" height="160" viewBox="-80 -30 680 420">
+              <!-- Minimap background -->
+              <rect x="-500" y="-500" width="2000" height="2000" fill="#0a0a18"/>
+
+              <!-- Grid -->
+              <g stroke="#151a28" stroke-width="0.8">
+                <line x1="50"  y1="-500" x2="50"  y2="1000"/>
+                <line x1="100" y1="-500" x2="100" y2="1000"/>
+                <line x1="150" y1="-500" x2="150" y2="1000"/>
+                <line x1="200" y1="-500" x2="200" y2="1000"/>
+                <line x1="250" y1="-500" x2="250" y2="1000"/>
+                <line x1="300" y1="-500" x2="300" y2="1000"/>
+                <line x1="350" y1="-500" x2="350" y2="1000"/>
+                <line x1="400" y1="-500" x2="400" y2="1000"/>
+                <line x1="450" y1="-500" x2="450" y2="1000"/>
+                <line x1="-500" y1="50"  x2="1000" y2="50"/>
+                <line x1="-500" y1="100" x2="1000" y2="100"/>
+                <line x1="-500" y1="150" x2="1000" y2="150"/>
+                <line x1="-500" y1="200" x2="1000" y2="200"/>
+                <line x1="-500" y1="250" x2="1000" y2="250"/>
+                <line x1="-500" y1="300" x2="1000" y2="300"/>
+              </g>
+
+              <!-- Scene (minimap copy — simplified) -->
+              <!-- House -->
+              <rect x="80" y="170" width="160" height="110" fill="#2d3561" opacity="0.8"/>
+              <polygon points="65,170 160,100 255,170" fill="#3d4f7a" opacity="0.8"/>
+              <rect x="140" y="220" width="40" height="60" fill="#1a2240" opacity="0.8"/>
+              <!-- Tree trunk -->
+              <rect x="330" y="232" width="20" height="48" fill="#4a3020" opacity="0.8"/>
+              <!-- Tree foliage -->
+              <polygon points="295,232 340,152 385,232" fill="#1a5a30" opacity="0.8"/>
+              <polygon points="305,192 340,128 375,192" fill="#1e6634" opacity="0.8"/>
+              <polygon points="314,162 340,112 366,162" fill="#228038" opacity="0.8"/>
+              <!-- Sun -->
+              <circle cx="420" cy="65" r="30" fill="#ffcc00" opacity="0.6"/>
+              <!-- Ground -->
+              <rect x="-500" y="278" width="2000" height="200" fill="#1a2a18" opacity="0.5"/>
+              <!-- Clouds -->
+              <ellipse cx="100" cy="45" rx="40" ry="18" fill="#1e2850" opacity="0.6"/>
+              <ellipse cx="270" cy="55" rx="35" ry="16" fill="#1e2850" opacity="0.6"/>
+
+              <!-- Origin dot -->
+              <circle cx="0" cy="0" r="3" fill="#4ade80" opacity="0.8"/>
+
+              <!-- viewBox highlight rect (updated by JS) -->
+              <rect
+                id="minimap-viewbox-rect"
+                x="0" y="0" width="500" height="350"
+                fill="rgba(255,170,0,0.08)"
+                stroke="#ffaa00"
+                stroke-width="2"
+                stroke-dasharray="8 4"
+                opacity="0.9"
+              />
+            </svg>
+          </div>
+        </div>
+
+      </div><!-- /.display-col -->
+
+      <!-- ══ RIGHT: Controls ══════════════════════════════════════ -->
+      <div class="controls-col">
+
+        <!-- viewBox controls -->
+        <div class="control-section">
+          <div class="section-title">viewBox (min-x, min-y, width, height)</div>
+
+          <div class="slider-row">
+            <label for="vb-x">min-x</label>
+            <input type="range" id="vb-x" min="-300" max="400" step="1" value="0">
+            <span class="slider-val" id="vb-x-val">0</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="vb-y">min-y</label>
+            <input type="range" id="vb-y" min="-200" max="300" step="1" value="0">
+            <span class="slider-val" id="vb-y-val">0</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="vb-w">width</label>
+            <input type="range" id="vb-w" min="50" max="1000" step="1" value="500">
+            <span class="slider-val" id="vb-w-val">500</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="vb-h">height</label>
+            <input type="range" id="vb-h" min="50" max="800" step="1" value="350">
+            <span class="slider-val" id="vb-h-val">350</span>
+          </div>
+        </div>
+
+        <!-- preserveAspectRatio controls -->
+        <div class="control-section">
+          <div class="section-title">preserveAspectRatio</div>
+
+          <div class="select-row">
+            <label for="par-align">align</label>
+            <select id="par-align">
+              <option value="xMinYMin">xMinYMin — top-left</option>
+              <option value="xMidYMin">xMidYMin — top-center</option>
+              <option value="xMaxYMin">xMaxYMin — top-right</option>
+              <option value="xMinYMid">xMinYMid — mid-left</option>
+              <option value="xMidYMid" selected>xMidYMid — center (default)</option>
+              <option value="xMaxYMid">xMaxYMid — mid-right</option>
+              <option value="xMinYMax">xMinYMax — bottom-left</option>
+              <option value="xMidYMax">xMidYMax — bottom-center</option>
+              <option value="xMaxYMax">xMaxYMax — bottom-right</option>
+              <option value="none">none — stretch to fill</option>
+            </select>
+          </div>
+
+          <div class="select-row">
+            <label for="par-mos">meet/slice</label>
+            <select id="par-mos">
+              <option value="meet" selected>meet — fit inside (letterbox)</option>
+              <option value="slice">slice — fill + crop (zoom crop)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- SVG element size -->
+        <div class="control-section">
+          <div class="section-title">SVG element size (viewport)</div>
+
+          <div class="slider-row">
+            <label for="svg-w">width</label>
+            <input type="range" id="svg-w" min="100" max="700" step="1" value="500">
+            <span class="slider-val" id="svg-w-val">500</span>
+          </div>
+
+          <div class="slider-row">
+            <label for="svg-h">height</label>
+            <input type="range" id="svg-h" min="80" max="600" step="1" value="350">
+            <span class="slider-val" id="svg-h-val">350</span>
+          </div>
+        </div>
+
+        <!-- Preset buttons -->
+        <div class="control-section">
+          <div class="section-title">Presets</div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-preset="default">
+              <span class="preset-name">Reset</span>
+              <span class="preset-desc">Default 1:1 view</span>
+            </button>
+            <button class="preset-btn" data-preset="zoom-in">
+              <span class="preset-name">Zoom In</span>
+              <span class="preset-desc">Small viewBox = zoom</span>
+            </button>
+            <button class="preset-btn" data-preset="pan-right">
+              <span class="preset-name">Pan Right</span>
+              <span class="preset-desc">Offset min-x to pan</span>
+            </button>
+            <button class="preset-btn" data-preset="letterbox">
+              <span class="preset-name">Letterbox</span>
+              <span class="preset-desc">meet + wide viewport</span>
+            </button>
+            <button class="preset-btn" data-preset="pillarbox">
+              <span class="preset-name">Pillarbox</span>
+              <span class="preset-desc">meet + tall viewport</span>
+            </button>
+            <button class="preset-btn" data-preset="slice-fill">
+              <span class="preset-name">Slice Fill</span>
+              <span class="preset-desc">slice crops to fill</span>
+            </button>
+            <button class="preset-btn" data-preset="stretch">
+              <span class="preset-name">Stretch</span>
+              <span class="preset-desc">none = distortion</span>
+            </button>
+            <button class="preset-btn" data-preset="negative-pan">
+              <span class="preset-name">Negative Pan</span>
+              <span class="preset-desc">min-x/y before origin</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live code output -->
+        <div class="code-output">
+          <div class="section-title">Live SVG attribute</div>
+          <div id="live-code"></div>
+        </div>
+
+        <!-- Explanation -->
+        <div class="explanation" id="explanation">
+          <strong>What you're seeing:</strong> The SVG viewport is
+          <span class="highlight" id="exp-size">500 &times; 350px</span> on screen.
+          The viewBox maps
+          <span class="highlight" id="exp-vb">500 &times; 350 world units</span>
+          into it, giving a
+          <span class="highlight" id="exp-scale">1:1 scale</span>.
+          <br><br>
+          <span id="exp-par">Alignment: <strong>xMidYMid meet</strong> — the scene is centered and scaled to fit without distortion.</span>
+        </div>
+
+      </div><!-- /.controls-col -->
+
+    </div><!-- /.main-grid -->
+
+  </div><!-- /.demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

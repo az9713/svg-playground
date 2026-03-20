@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Living Text — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    .demo-container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .demo-area {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
+      max-width: 1060px;
+    }
+
+    /* ── Controls bar ── */
+    .controls-panel {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .control-group label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .control-group input[type="range"] {
+      width: 100px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .control-group input[type="color"] {
+      width: 30px;
+      height: 26px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    .control-group select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.28rem 0.5rem;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .control-group select:hover,
+    .control-group select:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .value-badge {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* ── Two-panel comparison ── */
+    .comparison-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel:first-child {
+      border-right: 1px solid var(--border);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 1rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .panel-title {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel-tag {
+      font-size: 0.68rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .tag-svg {
+      background: rgba(0, 212, 255, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    .tag-raster {
+      background: rgba(255, 100, 100, 0.12);
+      color: #ff8080;
+      border: 1px solid rgba(255, 100, 100, 0.25);
+    }
+
+    .panel-canvas {
+      background: #0d0d1a;
+      min-height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* The SVG panel — text is real and selectable */
+    #svg-panel .panel-canvas svg {
+      width: 100%;
+      height: 340px;
+    }
+
+    /* The raster panel — shows a canvas-rendered image */
+    #raster-panel .panel-canvas img {
+      display: block;
+      max-width: 100%;
+      /* pixelated scaling to show the difference at high zoom */
+      image-rendering: auto;
+    }
+
+    /* ── Capability badges ── */
+    .capability-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .capability-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .cap-label {
+      flex: 1;
+      padding: 0.45rem 1rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-right: 1px solid var(--border);
+    }
+
+    .cap-status {
+      width: 50%;
+      padding: 0.45rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .cap-yes {
+      color: #4dff91;
+    }
+
+    .cap-no {
+      color: #ff5555;
+    }
+
+    /* ── tspan showcase ── */
+    .tspan-section {
+      border-top: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+      background: var(--bg-surface);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .tspan-section h2 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      opacity: 0.6;
+      margin-bottom: 0.75rem;
+    }
+
+    .tspan-svg-wrap {
+      background: #0d0d1a;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .tspan-svg-wrap svg {
+      width: 100%;
+      height: 140px;
+      display: block;
+    }
+
+    /* ── Hint callouts ── */
+    .hint-bar {
+      background: rgba(0, 212, 255, 0.06);
+      border: 1px solid rgba(0, 212, 255, 0.18);
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hint-bar span {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .hint-key {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.05rem 0.35rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+    <div style="padding: 1.5rem 0 0.75rem; text-align: center;">
+      <h1 style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">Living Text</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+        SVG text is selectable, searchable &amp; translatable. Rasterized text is just pixels.
+      </p>
+    </div>
+
+    <div class="demo-area">
+
+      <!-- Controls -->
+      <div class="controls-panel">
+        <div class="control-group">
+          <label for="font-size-slider">Font size</label>
+          <input type="range" id="font-size-slider" min="12" max="72" value="32" step="1">
+          <span class="value-badge" id="font-size-val">32</span>
+        </div>
+        <div class="control-group">
+          <label for="font-family-select">Family</label>
+          <select id="font-family-select">
+            <option value="sans-serif" selected>sans-serif</option>
+            <option value="serif">serif</option>
+            <option value="monospace">monospace</option>
+            <option value="cursive">cursive</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Courier New', monospace">Courier New</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="fill-color">Fill</label>
+          <input type="color" id="fill-color" value="#00d4ff">
+        </div>
+        <div class="control-group">
+          <label for="text-input-ctrl">Text</label>
+          <input
+            type="text"
+            id="text-input-ctrl"
+            value="Try selecting this text!"
+            style="
+              background: var(--bg);
+              border: 1px solid var(--border);
+              border-radius: 4px;
+              padding: 0.28rem 0.55rem;
+              color: var(--text);
+              font-size: 0.82rem;
+              width: 200px;
+            "
+          >
+        </div>
+      </div>
+
+      <!-- Comparison panels -->
+      <div class="comparison-panels">
+
+        <!-- SVG panel -->
+        <div class="panel" id="svg-panel">
+          <div class="panel-header">
+            <span class="panel-title">SVG Text</span>
+            <span class="panel-tag tag-svg">&lt;text&gt; element</span>
+          </div>
+          <div class="panel-canvas">
+            <svg
+              class="demo-svg"
+              viewBox="0 0 500 340"
+              xmlns="http://www.w3.org/2000/svg"
+              id="main-svg"
+            >
+              <!-- Main demo text — selectable! -->
+              <text
+                id="svg-text"
+                x="250"
+                y="155"
+                text-anchor="middle"
+                dominant-baseline="middle"
+                font-size="32"
+                font-family="sans-serif"
+                fill="#00d4ff"
+              >Try selecting this text!</text>
+
+              <!-- Small caption -->
+              <text
+                x="250"
+                y="240"
+                text-anchor="middle"
+                font-size="11"
+                font-family="sans-serif"
+                fill="#555577"
+              >Real DOM node — select, copy, Ctrl+F, translate</text>
+            </svg>
+          </div>
+
+          <!-- Capability rows for SVG column -->
+          <div class="capability-list">
+            <div class="capability-row">
+              <span class="cap-label">Select &amp; copy text</span>
+              <span class="cap-status cap-yes">Yes</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Ctrl+F browser search</span>
+              <span class="cap-status cap-yes">Yes</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Right-click translate</span>
+              <span class="cap-status cap-yes">Yes</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Scales crisp at any zoom</span>
+              <span class="cap-status cap-yes">Yes (vector)</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Screen-reader accessible</span>
+              <span class="cap-status cap-yes">Yes</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Raster panel -->
+        <div class="panel" id="raster-panel">
+          <div class="panel-header">
+            <span class="panel-title">Raster (Canvas → Image)</span>
+            <span class="panel-tag tag-raster">&lt;img&gt; pixels</span>
+          </div>
+          <div class="panel-canvas" style="flex-direction: column; gap: 0.5rem;">
+            <img id="raster-img" alt="Rasterized text — cannot be selected or searched" style="max-height: 200px;">
+            <p style="font-size: 0.68rem; color: #555577; text-align: center; padding: 0 1rem;">
+              Same text, rendered to &lt;canvas&gt; and exported as PNG
+            </p>
+          </div>
+
+          <!-- Capability rows for Raster column -->
+          <div class="capability-list">
+            <div class="capability-row">
+              <span class="cap-label">Select &amp; copy text</span>
+              <span class="cap-status cap-no">No — just pixels</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Ctrl+F browser search</span>
+              <span class="cap-status cap-no">No</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Right-click translate</span>
+              <span class="cap-status cap-no">No</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Scales crisp at any zoom</span>
+              <span class="cap-status cap-no">No (blurs/pixelates)</span>
+            </div>
+            <div class="capability-row">
+              <span class="cap-label">Screen-reader accessible</span>
+              <span class="cap-status cap-no">No (needs alt text)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- tspan showcase -->
+      <div class="tspan-section">
+        <h2>tspan — multiple styles in one &lt;text&gt; element</h2>
+        <div class="tspan-svg-wrap">
+          <svg
+            viewBox="0 0 900 140"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <text
+              x="50"
+              y="60"
+              font-size="22"
+              font-family="sans-serif"
+              fill="#e0e0e0"
+            >
+              <tspan fill="#00d4ff" font-weight="bold">SVG</tspan>
+              <tspan dx="6"> text supports </tspan>
+              <tspan fill="#ff6b9d" font-style="italic">mixed styles</tspan>
+              <tspan dx="6"> and </tspan>
+              <tspan fill="#ffd700" font-size="28" dy="-4">big</tspan>
+              <tspan dy="4" font-size="22" fill="#e0e0e0"> words inline.</tspan>
+            </text>
+            <text
+              x="50"
+              y="110"
+              font-size="16"
+              font-family="monospace"
+              fill="#555577"
+            >
+              <tspan fill="#7ee787">&lt;tspan</tspan>
+              <tspan fill="#79c0ff"> fill=</tspan><tspan fill="#a5d6ff">"#ff6b9d"</tspan>
+              <tspan fill="#79c0ff"> font-style=</tspan><tspan fill="#a5d6ff">"italic"</tspan>
+              <tspan fill="#7ee787">&gt;</tspan>
+              <tspan fill="#e0e0e0">mixed styles</tspan>
+              <tspan fill="#7ee787">&lt;/tspan&gt;</tspan>
+              <tspan fill="#79c0ff" dx="16"> dx=</tspan><tspan fill="#a5d6ff">"6"</tspan>
+              <tspan fill="#79c0ff"> dy=</tspan><tspan fill="#a5d6ff">"-4"</tspan>
+              <tspan fill="#555577"> (inline offset)</tspan>
+            </text>
+          </svg>
+        </div>
+      </div>
+
+    </div><!-- .demo-area -->
+
+    <!-- Hint bar -->
+    <div class="hint-bar" style="max-width: 1060px; margin: 0 auto 1.5rem;">
+      <span>Try: <strong style="color: var(--text);">click &amp; drag</strong> to select the SVG text on the left</span>
+      <span>Press <span class="hint-key">Ctrl+F</span> — the browser finds the SVG text</span>
+      <span>Right-click the SVG text → <strong style="color: var(--text);">Translate to…</strong></span>
+      <span>Zoom in — SVG stays crisp, raster blurs</span>
+    </div>
+
+  </div><!-- .demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

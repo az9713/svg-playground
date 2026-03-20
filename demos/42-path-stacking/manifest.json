@@ -1,0 +1,1 @@
+{"id":"42-path-stacking","title":"Path Stacking Depth","category":"realism","difficulty":3,"tech":["vanilla"],"description":"A realistic landscape from stacked paths — shadows, highlights, texture. Toggle layers to see construction.","svgElements":["path","g","linearGradient","radialGradient"],"svgAttributes":["d","fill","opacity","filter"]}

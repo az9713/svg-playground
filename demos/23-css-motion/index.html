@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSS Motion — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Page layout ─────────────────────────────────────────── */
+    .demo-container {
+      align-items: stretch;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* ── Insight callout ─────────────────────────────────────── */
+    .insight-callout {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.08) 0%, rgba(120, 80, 255, 0.08) 100%);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 0.85rem 1.1rem;
+      font-size: 0.88rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .insight-callout .insight-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .insight-callout strong {
+      color: var(--accent);
+    }
+
+    /* ── Exhibit grid ────────────────────────────────────────── */
+    .exhibit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .exhibit-grid .exhibit-wide {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 640px) {
+      .exhibit-grid {
+        grid-template-columns: 1fr;
+      }
+      .exhibit-grid .exhibit-wide {
+        grid-column: 1;
+      }
+    }
+
+    /* ── Individual exhibit card ─────────────────────────────── */
+    .exhibit {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .exhibit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .exhibit-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .exhibit-tag {
+      font-size: 0.68rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      background: rgba(0, 212, 255, 0.1);
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      border-radius: 3px;
+      padding: 0.1rem 0.45rem;
+    }
+
+    .exhibit-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      gap: 0.75rem;
+    }
+
+    .exhibit-body svg {
+      display: block;
+    }
+
+    /* ── "View Code" toggle ──────────────────────────────────── */
+    .view-code-btn {
+      align-self: flex-end;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    .view-code-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .code-panel {
+      display: none;
+      width: 100%;
+      background: #0d0d1a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.8rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.73rem;
+      line-height: 1.6;
+      color: #c8c8e8;
+      white-space: pre;
+      overflow-x: auto;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .code-panel.visible {
+      display: block;
+    }
+
+    /* Syntax colouring */
+    .tok-at     { color: #c084fc; font-weight: 600; }
+    .tok-sel    { color: #7dd3fc; }
+    .tok-prop   { color: #86efac; }
+    .tok-val    { color: #fca5a5; }
+    .tok-str    { color: #fde68a; }
+    .tok-cmt    { color: #6b7280; font-style: italic; }
+    .tok-punc   { color: #94a3b8; }
+
+    /* ── Section label ───────────────────────────────────────── */
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      padding: 0.25rem 0;
+    }
+
+    /* ── Transition demo controls ────────────────────────────── */
+    .transition-controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .toggle-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.8rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    /* ── Hint text ───────────────────────────────────────────── */
+    .hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       EXHIBIT 1 — HOVER EFFECTS
+       All pure CSS :hover on SVG elements
+    ═══════════════════════════════════════════════════════════ */
+
+    /* Scale on hover */
+    .hover-scale {
+      transition: transform 0.2s ease;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    .hover-scale:hover {
+      transform: scale(1.25);
+    }
+
+    /* Color swap on hover */
+    .hover-color {
+      transition: fill 0.25s ease, stroke 0.25s ease;
+    }
+    .hover-color:hover {
+      fill: #f59e0b;
+      stroke: #fbbf24;
+    }
+
+    /* Glow on hover */
+    .hover-glow {
+      transition: filter 0.25s ease;
+    }
+    .hover-glow:hover {
+      filter: drop-shadow(0 0 8px #00d4ff) drop-shadow(0 0 16px #00d4ff);
+    }
+
+    /* Rotation on hover */
+    .hover-rotate {
+      transition: transform 0.4s ease;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    .hover-rotate:hover {
+      transform: rotate(180deg);
+    }
+
+    /* Stroke expand on hover */
+    .hover-stroke {
+      transition: stroke-width 0.2s ease, stroke 0.2s ease;
+    }
+    .hover-stroke:hover {
+      stroke-width: 6;
+      stroke: #a78bfa;
+    }
+
+    /* Opacity pulse on hover */
+    .hover-opacity {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+    .hover-opacity:hover {
+      opacity: 0.4;
+      transform: scale(0.9);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       EXHIBIT 2 — @KEYFRAMES GALLERY
+    ═══════════════════════════════════════════════════════════ */
+
+    /* Spinning loader */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .anim-spin {
+      animation: spin 1.2s linear infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+
+    /* Pulsing (scale breathe) */
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50%       { transform: scale(1.18); }
+    }
+    .anim-pulse {
+      animation: pulse 1.1s ease-in-out infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+
+    /* Bounce with squash / stretch */
+    @keyframes bounce {
+      0%   { transform: translateY(0)    scaleX(1)    scaleY(1);    }
+      40%  { transform: translateY(-36px) scaleX(0.9)  scaleY(1.12); }
+      60%  { transform: translateY(-40px) scaleX(0.88) scaleY(1.14); }
+      75%  { transform: translateY(0)    scaleX(1.18) scaleY(0.82); }
+      90%  { transform: translateY(-10px) scaleX(0.96) scaleY(1.04); }
+      100% { transform: translateY(0)    scaleX(1)    scaleY(1);    }
+    }
+    .anim-bounce {
+      animation: bounce 1.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+      transform-origin: bottom center;
+      transform-box: fill-box;
+    }
+
+    /* Color cycle */
+    @keyframes color-cycle {
+      0%   { fill: #f87171; }
+      16%  { fill: #fb923c; }
+      33%  { fill: #facc15; }
+      50%  { fill: #4ade80; }
+      66%  { fill: #60a5fa; }
+      83%  { fill: #c084fc; }
+      100% { fill: #f87171; }
+    }
+    .anim-color {
+      animation: color-cycle 3s linear infinite;
+    }
+
+    /* Stroke draw (dashoffset trick) */
+    @keyframes draw {
+      from { stroke-dashoffset: 440; }
+      to   { stroke-dashoffset: 0; }
+    }
+    .anim-draw {
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      animation: draw 2.4s ease-in-out infinite alternate;
+    }
+
+    /* Float / bob */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-14px); }
+    }
+    .anim-float {
+      animation: float 2.2s ease-in-out infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       EXHIBIT 3 — CSS TRANSITIONS (day/night + door)
+    ═══════════════════════════════════════════════════════════ */
+
+    /* Sky / ground transitions */
+    .sky-rect {
+      transition: fill 0.8s ease;
+    }
+    .ground-rect {
+      transition: fill 0.8s ease;
+    }
+    .sun-circle {
+      transition: cx 0.9s ease, cy 0.9s ease, fill 0.8s ease, opacity 0.7s ease;
+    }
+    .moon-group {
+      transition: opacity 0.7s ease, transform 0.9s ease;
+      transform-origin: center;
+      transform-box: fill-box;
+      opacity: 0;
+    }
+    .star {
+      transition: opacity 0.6s ease;
+      opacity: 0;
+    }
+    .cloud-group {
+      transition: opacity 0.5s ease;
+    }
+
+    /* Night state — applied to the SVG root by JS class toggle */
+    .scene-night .sky-rect   { fill: #0d1b3e; }
+    .scene-night .ground-rect { fill: #1a2a1a; }
+    .scene-night .cloud-group { opacity: 0; }
+    .scene-night .moon-group  { opacity: 1; }
+    .scene-night .star        { opacity: 1; }
+
+    /* Door open / closed */
+    .door-panel {
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-origin: left center;
+      transform-box: fill-box;
+    }
+    .door-knob {
+      transition: cx 0.6s cubic-bezier(0.4, 0, 0.2, 1), fill 0.3s ease;
+    }
+    .door-open .door-panel {
+      transform: scaleX(0.12) skewY(-1deg);
+    }
+    .door-open .door-knob {
+      fill: #fbbf24;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       EXHIBIT 4 — offset-path (CSS motion path)
+    ═══════════════════════════════════════════════════════════ */
+
+    @keyframes move-along-path {
+      from { offset-distance: 0%; }
+      to   { offset-distance: 100%; }
+    }
+
+    .motion-traveler {
+      offset-path: path('M 30,110 C 80,20 160,20 200,110 C 240,200 320,200 360,110 C 400,20 480,20 520,110 C 560,200 640,200 670,110');
+      offset-rotate: auto;
+      animation: move-along-path 3s ease-in-out infinite alternate;
+    }
+
+    /* Arrow/rocket shape that rotates with path tangent */
+    .traveler-body {
+      fill: #00d4ff;
+    }
+    .traveler-trail {
+      fill: rgba(0, 212, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <!-- ── Header ─────────────────────────────────────────────── -->
+    <div class="demo-header">
+      <h1>CSS Motion</h1>
+      <p>Animate SVG with CSS — @keyframes, transitions, hover effects, and motion paths. No JavaScript needed for the animations.</p>
+    </div>
+
+    <!-- ── Insight callout ──────────────────────────────────────── -->
+    <div class="insight-callout">
+      <span class="insight-icon">&#10024;</span>
+      <span>
+        <strong>Key insight:</strong> CSS can target SVG elements just like HTML — apply
+        <strong>@keyframes</strong>, <strong>:hover</strong>, and <strong>transition</strong>
+        directly to <code>&lt;circle&gt;</code>, <code>&lt;path&gt;</code>, etc.
+        Use <code>transform-box: fill-box</code> so <code>transform-origin</code>
+        resolves to the element&rsquo;s own bounding box, not the SVG viewport.
+      </span>
+    </div>
+
+    <!-- ── Exhibit grid ─────────────────────────────────────────── -->
+    <div class="exhibit-grid">
+
+      <!-- ══════════════════════════════════════════════════════════
+           EXHIBIT 1 — Hover Effects
+      ══════════════════════════════════════════════════════════ -->
+      <div class="exhibit exhibit-wide">
+        <div class="exhibit-header">
+          <span class="exhibit-title">Hover Effects</span>
+          <span class="exhibit-tag">:hover + transition</span>
+        </div>
+        <div class="exhibit-body">
+          <p class="hint">Hover over each shape to see its CSS effect</p>
+          <svg viewBox="0 0 600 130" width="600" height="130" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="hover-blur">
+                <feGaussianBlur stdDeviation="2"/>
+              </filter>
+            </defs>
+
+            <!-- Scale -->
+            <g transform="translate(50,65)">
+              <rect class="hover-scale" x="-28" y="-28" width="56" height="56" rx="8"
+                    fill="#60a5fa" stroke="#93c5fd" stroke-width="1.5"/>
+              <text y="50" text-anchor="middle" font-size="9" fill="#8888aa" font-family="monospace">scale</text>
+            </g>
+
+            <!-- Color swap -->
+            <g transform="translate(150,65)">
+              <circle class="hover-color" r="28" fill="#34d399" stroke="#6ee7b7" stroke-width="1.5"/>
+              <text y="46" text-anchor="middle" font-size="9" fill="#8888aa" font-family="monospace">fill</text>
+            </g>
+
+            <!-- Glow -->
+            <g transform="translate(250,65)">
+              <polygon class="hover-glow"
+                       points="0,-30 8,-10 30,-10 14,6 20,28 0,16 -20,28 -14,6 -30,-10 -8,-10"
+                       fill="#818cf8" stroke="#a5b4fc" stroke-width="1"/>
+              <text y="50" text-anchor="middle" font-size="9" fill="#8888aa" font-family="monospace">glow</text>
+            </g>
+
+            <!-- Rotation -->
+            <g transform="translate(350,65)">
+              <rect class="hover-rotate" x="-22" y="-22" width="44" height="44" rx="4"
+                    fill="none" stroke="#f472b6" stroke-width="2.5"/>
+              <rect class="hover-rotate" x="-14" y="-14" width="28" height="28" rx="3"
+                    fill="#f472b6" opacity="0.6"/>
+              <text y="46" text-anchor="middle" font-size="9" fill="#8888aa" font-family="monospace">rotate</text>
+            </g>
+
+            <!-- Stroke expand -->
+            <g transform="translate(450,65)">
+              <circle class="hover-stroke" r="26" fill="none" stroke="#34d399" stroke-width="2"/>
+              <circle class="hover-stroke" r="14" fill="#34d399" stroke="#34d399" stroke-width="2"/>
+              <text y="46" text-anchor="middle" font-size="9" fill="#8888aa" font-family="monospace">stroke-width</text>
+            </g>
+
+            <!-- Opacity/shrink -->
+            <g transform="translate(550,65)">
+              <circle class="hover-opacity" r="28" fill="#fb923c" stroke="#fdba74" stroke-width="1.5"/>
+              <text y="46" text-anchor="middle" font-size="9" fill="#8888aa" font-family="monospace">opacity</text>
+            </g>
+          </svg>
+
+          <button class="view-code-btn" data-target="code-hover">{ } View Code</button>
+          <div class="code-panel" id="code-hover"><span class="tok-cmt">/* transform-box makes transform-origin relative to the shape */</span>
+<span class="tok-sel">.hover-scale</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">transform 0.2s ease</span><span class="tok-punc">;</span>
+  <span class="tok-prop">transform-origin</span><span class="tok-punc">:</span> <span class="tok-val">center</span><span class="tok-punc">;</span>
+  <span class="tok-prop">transform-box</span><span class="tok-punc">:</span> <span class="tok-val">fill-box</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.hover-scale:hover</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">scale(1.25)</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-sel">.hover-color</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">fill 0.25s ease, stroke 0.25s ease</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.hover-color:hover</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">fill</span><span class="tok-punc">:</span> <span class="tok-val">#f59e0b</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-sel">.hover-glow:hover</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">filter</span><span class="tok-punc">:</span> <span class="tok-val">drop-shadow(0 0 8px #00d4ff)</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-sel">.hover-rotate</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">transform 0.4s ease</span><span class="tok-punc">;</span>
+  <span class="tok-prop">transform-box</span><span class="tok-punc">:</span> <span class="tok-val">fill-box</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.hover-rotate:hover</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">rotate(180deg)</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-sel">.hover-stroke:hover</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">stroke-width</span><span class="tok-punc">:</span> <span class="tok-val">6</span><span class="tok-punc">;</span>
+  <span class="tok-prop">stroke</span><span class="tok-punc">:</span> <span class="tok-val">#a78bfa</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════
+           EXHIBIT 2 — @keyframes Gallery
+      ══════════════════════════════════════════════════════════ -->
+      <div class="exhibit exhibit-wide">
+        <div class="exhibit-header">
+          <span class="exhibit-title">@keyframes Gallery</span>
+          <span class="exhibit-tag">@keyframes + animation</span>
+        </div>
+        <div class="exhibit-body">
+          <svg viewBox="0 0 660 160" width="660" height="160" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e3a5f"/>
+                <stop offset="100%" stop-color="#0d1b2e"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Background row -->
+            <rect width="660" height="160" rx="6" fill="#0d0d1a"/>
+
+            <!-- Column separators -->
+            <line x1="110" y1="10" x2="110" y2="150" stroke="#1e1e3a" stroke-width="1"/>
+            <line x1="220" y1="10" x2="220" y2="150" stroke="#1e1e3a" stroke-width="1"/>
+            <line x1="330" y1="10" x2="330" y2="150" stroke="#1e1e3a" stroke-width="1"/>
+            <line x1="440" y1="10" x2="440" y2="150" stroke="#1e1e3a" stroke-width="1"/>
+            <line x1="550" y1="10" x2="550" y2="150" stroke="#1e1e3a" stroke-width="1"/>
+
+            <!-- 1 — Spinning loader -->
+            <g transform="translate(55,70)">
+              <circle r="22" fill="none" stroke="#1e3a5f" stroke-width="5"/>
+              <circle class="anim-spin" r="22" fill="none"
+                      stroke="#00d4ff" stroke-width="5"
+                      stroke-dasharray="30 110" stroke-linecap="round"/>
+              <text y="42" text-anchor="middle" font-size="8.5" fill="#6b7280" font-family="monospace">spin</text>
+            </g>
+
+            <!-- 2 — Pulsing heart -->
+            <g transform="translate(165,72)">
+              <!-- Heart path centred roughly at 0,0 -->
+              <path class="anim-pulse"
+                    d="M0,6 C0,6 -18,-8 -18,-18 C-18,-28 -8,-32 0,-22 C8,-32 18,-28 18,-18 C18,-8 0,6 0,6 Z"
+                    fill="#f87171"/>
+              <text y="30" text-anchor="middle" font-size="8.5" fill="#6b7280" font-family="monospace">pulse</text>
+            </g>
+
+            <!-- 3 — Bouncing ball -->
+            <g transform="translate(275,78)">
+              <!-- Shadow -->
+              <ellipse cx="0" cy="30" rx="16" ry="4" fill="#00000060"/>
+              <!-- Ball -->
+              <circle class="anim-bounce" cy="10" r="18" fill="#facc15" stroke="#fde68a" stroke-width="1.5"/>
+              <text y="50" text-anchor="middle" font-size="8.5" fill="#6b7280" font-family="monospace">bounce</text>
+            </g>
+
+            <!-- 4 — Color cycle -->
+            <g transform="translate(385,72)">
+              <rect class="anim-color" x="-28" y="-28" width="56" height="56" rx="10"/>
+              <text y="42" text-anchor="middle" font-size="8.5" fill="#6b7280" font-family="monospace">color-cycle</text>
+            </g>
+
+            <!-- 5 — Draw / stroke-dashoffset -->
+            <g transform="translate(495,72)">
+              <circle class="anim-draw" r="26" fill="none"
+                      stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+              <text y="44" text-anchor="middle" font-size="8.5" fill="#6b7280" font-family="monospace">draw</text>
+            </g>
+
+            <!-- 6 — Float -->
+            <g transform="translate(605,72)">
+              <!-- Simple UFO shape -->
+              <ellipse class="anim-float" cx="0" cy="-4" rx="26" ry="10" fill="#60a5fa" opacity="0.85"/>
+              <ellipse class="anim-float" cx="0" cy="-12" rx="14" ry="10" fill="#93c5fd" opacity="0.75"/>
+              <text y="30" text-anchor="middle" font-size="8.5" fill="#6b7280" font-family="monospace">float</text>
+            </g>
+          </svg>
+
+          <button class="view-code-btn" data-target="code-keyframes">{ } View Code</button>
+          <div class="code-panel" id="code-keyframes"><span class="tok-at">@keyframes</span> <span class="tok-sel">spin</span> <span class="tok-punc">{</span>
+  <span class="tok-sel">to</span> <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">rotate(360deg)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.anim-spin</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">animation</span><span class="tok-punc">:</span> <span class="tok-val">spin 1.2s linear infinite</span><span class="tok-punc">;</span>
+  <span class="tok-prop">transform-box</span><span class="tok-punc">:</span> <span class="tok-val">fill-box</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-at">@keyframes</span> <span class="tok-sel">pulse</span> <span class="tok-punc">{</span>
+  <span class="tok-sel">0%, 100%</span> <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">scale(1)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">50%</span>       <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">scale(1.18)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-at">@keyframes</span> <span class="tok-sel">bounce</span> <span class="tok-punc">{</span>
+  <span class="tok-sel">0%</span>   <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">translateY(0) scaleX(1) scaleY(1)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">60%</span>  <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">translateY(-40px) scaleY(1.14)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">75%</span>  <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">translateY(0) scaleX(1.18) scaleY(0.82)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">100%</span> <span class="tok-punc">{</span> <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">translateY(0) scaleX(1) scaleY(1)</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-cmt">/* stroke-dashoffset draw trick */</span>
+<span class="tok-sel">.anim-draw</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">stroke-dasharray</span><span class="tok-punc">:</span>  <span class="tok-val">440</span><span class="tok-punc">;</span>
+  <span class="tok-prop">stroke-dashoffset</span><span class="tok-punc">:</span> <span class="tok-val">440</span><span class="tok-punc">;</span>
+  <span class="tok-prop">animation</span><span class="tok-punc">:</span> <span class="tok-val">draw 2.4s ease-in-out infinite alternate</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-at">@keyframes</span> <span class="tok-sel">draw</span> <span class="tok-punc">{</span>
+  <span class="tok-sel">from</span> <span class="tok-punc">{</span> <span class="tok-prop">stroke-dashoffset</span><span class="tok-punc">:</span> <span class="tok-val">440</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">to</span>   <span class="tok-punc">{</span> <span class="tok-prop">stroke-dashoffset</span><span class="tok-punc">:</span> <span class="tok-val">0</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-at">@keyframes</span> <span class="tok-sel">color-cycle</span> <span class="tok-punc">{</span>
+  <span class="tok-sel">0%</span>  <span class="tok-punc">{</span> <span class="tok-prop">fill</span><span class="tok-punc">:</span> <span class="tok-val">#f87171</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">33%</span> <span class="tok-punc">{</span> <span class="tok-prop">fill</span><span class="tok-punc">:</span> <span class="tok-val">#4ade80</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">66%</span> <span class="tok-punc">{</span> <span class="tok-prop">fill</span><span class="tok-punc">:</span> <span class="tok-val">#60a5fa</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-punc">}</span></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════
+           EXHIBIT 3 — CSS Transitions (scene toggles)
+      ══════════════════════════════════════════════════════════ -->
+      <div class="exhibit">
+        <div class="exhibit-header">
+          <span class="exhibit-title">CSS Transitions</span>
+          <span class="exhibit-tag">transition + class toggle</span>
+        </div>
+        <div class="exhibit-body">
+          <!-- Day / Night scene -->
+          <svg id="scene-svg" class="demo-svg" viewBox="0 0 280 170" width="280" height="170"
+               xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="sun-grad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fde68a"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </radialGradient>
+              <radialGradient id="moon-grad" cx="40%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#e0e7ff"/>
+                <stop offset="100%" stop-color="#c7d2fe"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Sky -->
+            <rect class="sky-rect" width="280" height="170" rx="5" fill="#93c5fd"/>
+
+            <!-- Stars (hidden during day) -->
+            <circle class="star" cx="40"  cy="20" r="1.5" fill="white"/>
+            <circle class="star" cx="100" cy="14" r="1"   fill="white"/>
+            <circle class="star" cx="160" cy="25" r="1.5" fill="white"/>
+            <circle class="star" cx="220" cy="12" r="1"   fill="white"/>
+            <circle class="star" cx="255" cy="30" r="1.5" fill="white"/>
+            <circle class="star" cx="75"  cy="38" r="1"   fill="white"/>
+            <circle class="star" cx="195" cy="42" r="1"   fill="white"/>
+
+            <!-- Sun -->
+            <circle class="sun-circle" cx="220" cy="40" r="24" fill="url(#sun-grad)"/>
+
+            <!-- Moon (overlapping crescent trick) -->
+            <g class="moon-group" transform="translate(220,40)">
+              <circle r="20" fill="url(#moon-grad)"/>
+              <circle cx="10" cy="-6" r="15" fill="#0d1b3e"/>
+            </g>
+
+            <!-- Clouds -->
+            <g class="cloud-group">
+              <ellipse cx="80"  cy="55" rx="32" ry="14" fill="white" opacity="0.9"/>
+              <ellipse cx="60"  cy="58" rx="20" ry="12" fill="white" opacity="0.9"/>
+              <ellipse cx="102" cy="58" rx="22" ry="11" fill="white" opacity="0.9"/>
+
+              <ellipse cx="200" cy="70" rx="28" ry="12" fill="white" opacity="0.8"/>
+              <ellipse cx="182" cy="73" rx="18" ry="10" fill="white" opacity="0.8"/>
+              <ellipse cx="220" cy="73" rx="18" ry="10" fill="white" opacity="0.8"/>
+            </g>
+
+            <!-- Ground -->
+            <rect class="ground-rect" x="0" y="128" width="280" height="42" rx="0" fill="#4ade80"/>
+            <rect class="ground-rect" x="0" y="140" width="280" height="30" rx="0" fill="#22c55e"/>
+
+            <!-- House -->
+            <rect x="90" y="95" width="100" height="50" rx="2" fill="#d97706"/>
+            <polygon points="90,95 140,65 190,95" fill="#92400e"/>
+            <!-- Door frame -->
+            <rect x="120" y="112" width="40" height="33" rx="2" fill="#78350f"/>
+            <!-- Door panel (animated) -->
+            <g id="door-group">
+              <rect class="door-panel" x="122" y="114" width="36" height="29" rx="1" fill="#a16207"/>
+              <circle class="door-knob" cx="153" cy="129" r="3" fill="#fbbf24"/>
+            </g>
+
+            <!-- Tree -->
+            <rect x="35" y="114" width="8" height="28" fill="#92400e"/>
+            <ellipse cx="39" cy="104" rx="20" ry="22" fill="#16a34a"/>
+            <ellipse cx="28" cy="112" rx="14" ry="16" fill="#15803d"/>
+            <ellipse cx="50" cy="112" rx="14" ry="16" fill="#15803d"/>
+          </svg>
+
+          <div class="transition-controls">
+            <button class="toggle-btn" id="btn-day-night">Toggle Day / Night</button>
+            <button class="toggle-btn" id="btn-door">Toggle Door</button>
+          </div>
+
+          <button class="view-code-btn" data-target="code-transitions">{ } View Code</button>
+          <div class="code-panel" id="code-transitions"><span class="tok-cmt">/* CSS transitions on SVG attributes */</span>
+<span class="tok-sel">.sky-rect</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">fill 0.8s ease</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.moon-group</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">opacity 0.7s ease</span><span class="tok-punc">;</span>
+  <span class="tok-prop">opacity</span><span class="tok-punc">:</span> <span class="tok-val">0</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.star</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">opacity 0.6s ease</span><span class="tok-punc">;</span>
+  <span class="tok-prop">opacity</span><span class="tok-punc">:</span> <span class="tok-val">0</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-cmt">/* JS just toggles a class — CSS does the rest */</span>
+<span class="tok-sel">.scene-night .sky-rect</span>   <span class="tok-punc">{</span> <span class="tok-prop">fill</span><span class="tok-punc">:</span> <span class="tok-val">#0d1b3e</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-sel">.scene-night .moon-group</span> <span class="tok-punc">{</span> <span class="tok-prop">opacity</span><span class="tok-punc">:</span> <span class="tok-val">1</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-sel">.scene-night .star</span>        <span class="tok-punc">{</span> <span class="tok-prop">opacity</span><span class="tok-punc">:</span> <span class="tok-val">1</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+
+<span class="tok-cmt">/* Door panel uses scaleX to simulate perspective swing */</span>
+<span class="tok-sel">.door-panel</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transition</span><span class="tok-punc">:</span> <span class="tok-val">transform 0.6s cubic-bezier(0.4,0,0.2,1)</span><span class="tok-punc">;</span>
+  <span class="tok-prop">transform-origin</span><span class="tok-punc">:</span> <span class="tok-val">left center</span><span class="tok-punc">;</span>
+  <span class="tok-prop">transform-box</span><span class="tok-punc">:</span> <span class="tok-val">fill-box</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+<span class="tok-sel">.door-open .door-panel</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">transform</span><span class="tok-punc">:</span> <span class="tok-val">scaleX(0.12) skewY(-1deg)</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════════
+           EXHIBIT 4 — offset-path (CSS Motion Path)
+      ══════════════════════════════════════════════════════════ -->
+      <div class="exhibit">
+        <div class="exhibit-header">
+          <span class="exhibit-title">CSS Motion Path</span>
+          <span class="exhibit-tag">offset-path</span>
+        </div>
+        <div class="exhibit-body">
+          <svg viewBox="0 0 700 150" width="280" height="110"
+               xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
+            <defs>
+              <marker id="arrow-tip" markerWidth="6" markerHeight="6"
+                      refX="3" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="#374151"/>
+              </marker>
+            </defs>
+
+            <!-- The guide path (visible) -->
+            <path id="motion-guide"
+                  d="M 30,110 C 80,20 160,20 200,110 C 240,200 320,200 360,110 C 400,20 480,20 520,110 C 560,200 640,200 670,110"
+                  fill="none" stroke="#1e3a5f" stroke-width="2"
+                  stroke-dasharray="6 4" marker-end="url(#arrow-tip)"/>
+
+            <!-- The traveler — positioned/rotated by CSS offset-path -->
+            <g class="motion-traveler">
+              <!-- Rocket body -->
+              <polygon class="traveler-body"
+                       points="0,-12 8,8 0,4 -8,8"
+                       transform="translate(0,-2)"/>
+              <!-- Exhaust trail -->
+              <ellipse class="traveler-trail" cx="0" cy="12" rx="5" ry="8"
+                       transform="translate(0,-2)"/>
+            </g>
+          </svg>
+
+          <p class="hint" style="max-width:260px">
+            The rocket follows the dashed path using <code>offset-path</code> and
+            rotates along the tangent via <code>offset-rotate: auto</code>
+          </p>
+
+          <button class="view-code-btn" data-target="code-motion-path">{ } View Code</button>
+          <div class="code-panel" id="code-motion-path"><span class="tok-cmt">/* CSS Motion Path — the CSS answer to SMIL animateMotion */</span>
+<span class="tok-sel">.motion-traveler</span> <span class="tok-punc">{</span>
+  <span class="tok-prop">offset-path</span><span class="tok-punc">:</span> <span class="tok-val">path('M 30,110 C 80,20 160,20 200,110</span>
+               <span class="tok-val">C 240,200 320,200 360,110...')</span><span class="tok-punc">;</span>
+
+  <span class="tok-cmt">/* auto = element rotates to follow path tangent */</span>
+  <span class="tok-prop">offset-rotate</span><span class="tok-punc">:</span> <span class="tok-val">auto</span><span class="tok-punc">;</span>
+
+  <span class="tok-prop">animation</span><span class="tok-punc">:</span> <span class="tok-val">move-along-path 3s ease-in-out infinite alternate</span><span class="tok-punc">;</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-at">@keyframes</span> <span class="tok-sel">move-along-path</span> <span class="tok-punc">{</span>
+  <span class="tok-sel">from</span> <span class="tok-punc">{</span> <span class="tok-prop">offset-distance</span><span class="tok-punc">:</span> <span class="tok-val">0%</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+  <span class="tok-sel">to</span>   <span class="tok-punc">{</span> <span class="tok-prop">offset-distance</span><span class="tok-punc">:</span> <span class="tok-val">100%</span><span class="tok-punc">;</span> <span class="tok-punc">}</span>
+<span class="tok-punc">}</span>
+
+<span class="tok-cmt">/* Works on SVG elements too — same as on HTML.
+   Pair with SMIL's &lt;animateMotion&gt; for max compat. */</span></div>
+        </div>
+      </div>
+
+    </div><!-- /exhibit-grid -->
+  </div><!-- /demo-container -->
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

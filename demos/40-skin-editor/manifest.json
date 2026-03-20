@@ -1,0 +1,1 @@
+{"id":"40-skin-editor","title":"Skin Editor","category":"meta","difficulty":3,"tech":["vanilla"],"description":"Edit the playground's own SVG skin live — the ultimate meta-demo proving SVG's programmability.","svgElements":["svg","rect","pattern","circle","line","text"],"svgAttributes":["fill","stroke","stop-color","font-size"]}

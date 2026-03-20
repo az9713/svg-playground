@@ -1,0 +1,10 @@
+{
+  "id": "14-viewbox-explorer",
+  "title": "ViewBox Explorer",
+  "category": "transforms",
+  "difficulty": 2,
+  "tech": ["vanilla"],
+  "description": "Interactive viewBox + preserveAspectRatio visualizer — understand SVG's coordinate system.",
+  "svgElements": ["svg", "rect", "circle", "text"],
+  "svgAttributes": ["viewBox", "preserveAspectRatio", "width", "height"]
+}

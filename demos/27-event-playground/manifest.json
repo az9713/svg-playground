@@ -1,0 +1,1 @@
+{"id":"27-event-playground","title":"Event Playground","category":"interactivity","difficulty":2,"tech":["vanilla"],"description":"Every SVG event visualized — click, hover, drag, mouse tracking, keyboard. SVG elements are fully interactive DOM nodes.","svgElements":["circle","rect","path","g","text"],"svgAttributes":["cursor","pointer-events"]}

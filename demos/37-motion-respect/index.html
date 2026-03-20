@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motion Respect — SVG Playground</title>
+  <link rel="stylesheet" href="../../shared/styles/reset.css">
+  <link rel="stylesheet" href="../../shared/styles/demo-chrome.css">
+  <style>
+    /* ── Layout ─────────────────────────────────────────────────── */
+    .demo-container {
+      max-width: 1020px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* ── System preference indicator ─────────────────────────────── */
+    .sys-pref-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.82rem;
+    }
+
+    .pref-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2ecc71;
+      flex-shrink: 0;
+    }
+
+    .pref-dot.reduced { background: #ff4466; }
+
+    #sys-pref-text { color: var(--text-muted); }
+    #sys-pref-text strong { color: var(--text); }
+
+    /* ── Animation cards grid ─────────────────────────────────────── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 640px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .anim-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .anim-card h3 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .anim-card .anim-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .anim-card .status-tag {
+      font-size: 0.7rem;
+      border-radius: 4px;
+      padding: 0.15rem 0.5rem;
+      font-weight: 600;
+    }
+
+    .status-tag.moving  { background: #2ecc7122; color: #2ecc71; border: 1px solid #2ecc7155; }
+    .status-tag.reduced { background: #ff446622; color: #ff4466; border: 1px solid #ff446655; }
+    .status-tag.paused  { background: #e67e2222; color: #e67e22; border: 1px solid #e67e2255; }
+
+    /* ── Toggle control ───────────────────────────────────────────── */
+    .toggle-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .toggle-panel h2 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .big-toggle {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.9rem;
+    }
+
+    /* Toggle switch */
+    .toggle-switch {
+      position: relative;
+      width: 52px;
+      height: 28px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-track {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .slider-track::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .toggle-switch input:checked + .slider-track {
+      background: #ff446633;
+      border-color: #ff4466;
+    }
+
+    .toggle-switch input:checked + .slider-track::after {
+      transform: translateX(24px);
+      background: #ff4466;
+    }
+
+    .toggle-label { color: var(--text-muted); }
+    .toggle-label.active { color: var(--text); font-weight: 600; }
+
+    /* ── Code examples ────────────────────────────────────────────── */
+    .code-tabs {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 1rem;
+    }
+
+    .tab-content.active { display: block; }
+
+    .code-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.85rem 1rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.76rem;
+      line-height: 1.7;
+      white-space: pre;
+      overflow-x: auto;
+      color: #c0c8e8;
+    }
+
+    .tok-comment { color: #6a737d; font-style: italic; }
+    .tok-tag     { color: #79b8ff; }
+    .tok-attr    { color: #b392f0; }
+    .tok-val     { color: #f6c90e; }
+    .tok-kw      { color: #ff79c6; }
+    .tok-prop    { color: #00d4ff; }
+
+    /* Animation SVG elements */
+    #spinner-group {
+      transform-origin: 80px 80px;
+      animation: spin 2s linear infinite;
+    }
+
+    #bounce-circle {
+      animation: bounce 0.8s ease-in-out infinite alternate;
+    }
+
+    #morph-path {
+      animation: morph 2.5s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-40px); }
+    }
+
+    @keyframes morph {
+      0%   { d: path('M 40 80 Q 80 20 120 80 Q 80 140 40 80 Z'); }
+      50%  { d: path('M 20 80 Q 80 10 140 80 Q 80 150 20 80 Z'); }
+      100% { d: path('M 40 80 Q 80 20 120 80 Q 80 140 40 80 Z'); }
+    }
+
+    /* Reduced motion overrides */
+    .reduced-motion #spinner-group {
+      animation: none;
+    }
+
+    .reduced-motion #bounce-circle {
+      animation: gentle-fade 2s ease-in-out infinite alternate;
+    }
+
+    .reduced-motion #morph-path {
+      animation: none;
+    }
+
+    @keyframes gentle-fade {
+      from { opacity: 0.4; }
+      to   { opacity: 1; }
+    }
+
+    /* OS-level media query — always respected */
+    @media (prefers-reduced-motion: reduce) {
+      #spinner-group { animation: none !important; }
+      #bounce-circle { animation: gentle-fade 2s ease-in-out infinite alternate !important; }
+      #morph-path    { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-container">
+
+    <header class="demo-header">
+      <h1>Motion Respect</h1>
+      <p>Inclusive animation — honor <code>prefers-reduced-motion</code> to avoid causing harm.</p>
+    </header>
+
+    <!-- System preference indicator -->
+    <div class="sys-pref-bar">
+      <div class="pref-dot" id="pref-dot"></div>
+      <span id="sys-pref-text">Detecting system preference...</span>
+    </div>
+
+    <!-- Simulate reduced motion toggle -->
+    <div class="demo-area toggle-panel">
+      <h2>Simulate prefers-reduced-motion</h2>
+      <div class="big-toggle">
+        <span class="toggle-label" id="label-off">Full motion</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="reduce-toggle">
+          <span class="slider-track"></span>
+        </label>
+        <span class="toggle-label" id="label-on">Reduced motion</span>
+      </div>
+      <p style="font-size:0.78rem;color:var(--text-muted);text-align:center">
+        Toggle above simulates the OS setting. The animations below respond immediately.
+      </p>
+    </div>
+
+    <!-- Animation cards -->
+    <div class="cards-grid">
+
+      <!-- Spinner -->
+      <div class="anim-card">
+        <h3>Spinning</h3>
+        <svg viewBox="0 0 160 160" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#1a1a2e" stroke-width="2"/>
+          <g id="spinner-group">
+            <circle cx="80" cy="80" r="50" fill="none"
+                    stroke="url(#spin-grad)" stroke-width="8"
+                    stroke-linecap="round"
+                    stroke-dasharray="200 114"/>
+          </g>
+          <defs>
+            <linearGradient id="spin-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#00d4ff"/>
+              <stop offset="100%" stop-color="#a020f0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="12" fill="#00d4ff" opacity="0.9"/>
+        </svg>
+        <span class="status-tag moving" id="spin-status">Spinning</span>
+        <p class="anim-desc">
+          When reduced: animation stops completely. The spinner holds its position.
+          A static indicator or loading text replaces motion.
+        </p>
+      </div>
+
+      <!-- Bouncer -->
+      <div class="anim-card">
+        <h3>Bouncing</h3>
+        <svg viewBox="0 0 160 160" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="130" width="120" height="6" rx="3" fill="#2a2a4a"/>
+          <circle id="bounce-circle" cx="80" cy="100" r="28"
+                  fill="url(#bounce-grad)" style="transform-origin: 80px 100px"/>
+          <defs>
+            <radialGradient id="bounce-grad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffe44e"/>
+              <stop offset="100%" stop-color="#ff8c00"/>
+            </radialGradient>
+          </defs>
+        </svg>
+        <span class="status-tag moving" id="bounce-status">Bouncing</span>
+        <p class="anim-desc">
+          When reduced: bouncing becomes a gentle opacity fade. The motion is
+          replaced with a subtle, non-vestibular effect.
+        </p>
+      </div>
+
+      <!-- Morpher -->
+      <div class="anim-card">
+        <h3>Morphing</h3>
+        <svg viewBox="0 0 160 160" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
+          <path id="morph-path"
+                d="M 40 80 Q 80 20 120 80 Q 80 140 40 80 Z"
+                fill="url(#morph-grad)"
+                transform="translate(0 0)"/>
+          <defs>
+            <linearGradient id="morph-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ff6ec7"/>
+              <stop offset="100%" stop-color="#a020f0"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="status-tag moving" id="morph-status">Morphing</span>
+        <p class="anim-desc">
+          When reduced: morphing freezes at the first keyframe. No shape
+          transitions occur — the element stays static.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Code examples with tabs -->
+    <div class="code-tabs">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="css-media">CSS Media Query</button>
+        <button class="tab-btn" data-tab="smil">SMIL systemTest</button>
+        <button class="tab-btn" data-tab="js-detect">JS Detection</button>
+        <button class="tab-btn" data-tab="pattern">Best Practice Pattern</button>
+      </div>
+
+      <div class="tab-content active" id="tab-css-media">
+        <div class="code-block"><span class="tok-comment">/* CSS: always add this for any animated element */</span>
+
+<span class="tok-kw">@media</span> (<span class="tok-prop">prefers-reduced-motion</span>: <span class="tok-val">reduce</span>) {
+  <span class="tok-prop">#spinner</span> {
+    <span class="tok-prop">animation</span>: <span class="tok-val">none</span>;      <span class="tok-comment">/* stop spinning completely */</span>
+  }
+
+  <span class="tok-prop">#bounce</span> {
+    <span class="tok-prop">animation</span>: <span class="tok-val">gentle-fade 2s ease-in-out infinite</span>;
+    <span class="tok-comment">/* replace bounce with a non-vestibular fade */</span>
+  }
+
+  <span class="tok-prop">#morph</span> {
+    <span class="tok-prop">animation</span>: <span class="tok-val">none</span>;      <span class="tok-comment">/* freeze at first frame */</span>
+  }
+}
+
+<span class="tok-comment">/* The gentle alternative for bouncing */</span>
+<span class="tok-kw">@keyframes</span> <span class="tok-prop">gentle-fade</span> {
+  <span class="tok-kw">from</span> { <span class="tok-prop">opacity</span>: <span class="tok-val">0.4</span>; }
+  <span class="tok-kw">to</span>   { <span class="tok-prop">opacity</span>: <span class="tok-val">1</span>; }
+}</div>
+      </div>
+
+      <div class="tab-content" id="tab-smil">
+        <div class="code-block"><span class="tok-comment">&lt;!-- SMIL: use systemTest to conditionally run animations --&gt;</span>
+<span class="tok-comment">&lt;!-- Note: SMIL systemTest support varies across browsers --&gt;</span>
+
+<span class="tok-tag">&lt;animate</span>
+  <span class="tok-attr">attributeName</span>=<span class="tok-val">"transform"</span>
+  <span class="tok-attr">type</span>=<span class="tok-val">"rotate"</span>
+  <span class="tok-attr">from</span>=<span class="tok-val">"0 80 80"</span>
+  <span class="tok-attr">to</span>=<span class="tok-val">"360 80 80"</span>
+  <span class="tok-attr">dur</span>=<span class="tok-val">"2s"</span>
+  <span class="tok-attr">repeatCount</span>=<span class="tok-val">"indefinite"</span>
+<span class="tok-tag">/&gt;</span>
+
+<span class="tok-comment">&lt;!-- Preferred approach: CSS animation + @media query (above) --&gt;</span>
+<span class="tok-comment">&lt;!-- SMIL cannot read prefers-reduced-motion directly;       --&gt;</span>
+<span class="tok-comment">&lt;!-- use JS to pause/resume SMIL animations instead.         --&gt;</span>
+
+<span class="tok-comment">/* JS approach for SMIL: */</span>
+<span class="tok-kw">const</span> anims = svg.querySelectorAll(<span class="tok-val">'animate, animateTransform'</span>);
+<span class="tok-kw">if</span> (window.matchMedia(<span class="tok-val">'(prefers-reduced-motion: reduce)'</span>).matches) {
+  anims.forEach(a => a.setAttribute(<span class="tok-val">'dur'</span>, <span class="tok-val">'0s'</span>));
+}</div>
+      </div>
+
+      <div class="tab-content" id="tab-js-detect">
+        <div class="code-block"><span class="tok-comment">// JS: detect and respond to prefers-reduced-motion</span>
+
+<span class="tok-kw">const</span> mq = window.matchMedia(<span class="tok-val">'(prefers-reduced-motion: reduce)'</span>);
+
+<span class="tok-kw">function</span> <span class="tok-prop">applyMotionPreference</span>(reduced) {
+  <span class="tok-kw">if</span> (reduced) {
+    <span class="tok-comment">// Stop or reduce animations</span>
+    document.body.classList.add(<span class="tok-val">'reduced-motion'</span>);
+    spinner.style.animationPlayState = <span class="tok-val">'paused'</span>;
+  } <span class="tok-kw">else</span> {
+    document.body.classList.remove(<span class="tok-val">'reduced-motion'</span>);
+    spinner.style.animationPlayState = <span class="tok-val">'running'</span>;
+  }
+}
+
+<span class="tok-comment">// Respond to initial value</span>
+applyMotionPreference(mq.matches);
+
+<span class="tok-comment">// Respond to OS changes at runtime</span>
+mq.addEventListener(<span class="tok-val">'change'</span>, e => {
+  applyMotionPreference(e.matches);
+});
+
+<span class="tok-comment">// Check: false = full motion, true = user wants less motion</span>
+console.log(<span class="tok-val">'Reduced motion:'</span>, mq.matches);</div>
+      </div>
+
+      <div class="tab-content" id="tab-pattern">
+        <div class="code-block"><span class="tok-comment">/* === THE FULL PATTERN === */</span>
+
+<span class="tok-comment">/* 1. Default — provide motion for those who want it */</span>
+<span class="tok-prop">.spinner</span> {
+  <span class="tok-prop">animation</span>: <span class="tok-val">spin 2s linear infinite</span>;
+}
+
+<span class="tok-comment">/* 2. Respect OS setting — always honor this */</span>
+<span class="tok-kw">@media</span> (<span class="tok-prop">prefers-reduced-motion</span>: <span class="tok-val">reduce</span>) {
+  <span class="tok-prop">.spinner</span> {
+    <span class="tok-prop">animation</span>: <span class="tok-val">none</span>;
+  }
+  <span class="tok-comment">/* Never remove the element — just stop the motion */</span>
+}
+
+<span class="tok-comment">/* 3. User toggle — add .reduced-motion class via JS */</span>
+<span class="tok-prop">.reduced-motion .spinner</span> {
+  <span class="tok-prop">animation</span>: <span class="tok-val">none</span>;
+}
+
+<span class="tok-comment">/* 4. JS syncs toggle state with OS preference on load */</span>
+<span class="tok-kw">const</span> pref = matchMedia(<span class="tok-val">'(prefers-reduced-motion: reduce)'</span>);
+toggle.checked = pref.matches;
+applyMotionPreference(pref.matches);</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>
