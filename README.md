@@ -7,8 +7,7 @@
 ![Node](https://img.shields.io/badge/node-18%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<!-- TODO: Replace with actual GitHub-hosted URL after uploading via issue attachment -->
-https://github.com/user-attachments/assets/PLACEHOLDER-DEMO-VIDEO-URL
+https://github.com/user-attachments/assets/932a0399-8e13-4066-ab1e-6c3e5cddcd20
 
 ---
 
